@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "emclib",
+	"version": "${version}",
+	"name": "EMCLib",
+	"description": "Shared code for emiliomanco's mods.",
+	"authors": [
+		"emiliomanco"
+	],
+	"license": "ARR",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.emilio.emclib.EmcLibMod"
+		],
+		"client": [
+			"com.emilio.emclib.client.EmcLibClient"
+		]
+	},
+	"mixins": [
+		"emclib.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "1.20.1",
+		"java": ">=17",
+		"fabric-api": "*"
+	}
+}

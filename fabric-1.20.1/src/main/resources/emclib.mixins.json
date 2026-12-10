@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.emilio.emclib.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"mixins": [],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

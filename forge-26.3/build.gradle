@@ -1,0 +1,97 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0.29,8.0)'
+}
+
+base.archivesName = 'emclib-forge-26.3'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// The game code is shared with the Fabric build next door; only the loader glue lives here.
+def shared = file('..')
+def fabricOnly = [
+        'src/main/java/com/emilio/emclib/EmcLibMod.java',
+        'src/main/java/com/emilio/emclib/platform/NetPlatform.java',
+        'src/client/java/com/emilio/emclib/client/EmcLibClient.java',
+        'src/client/java/com/emilio/emclib/client/platform/ClientNetPlatform.java',
+].collect { new File(shared, it).canonicalPath } as Set
+
+sourceSets.main {
+    java {
+        srcDir '../src/main/java'
+        srcDir '../src/client/java'
+        exclude { fabricOnly.contains(it.file.canonicalPath) }
+    }
+    resources {
+        srcDir '../src/main/resources'
+        srcDir '../src/client/resources'
+        srcDir layout.buildDirectory.dir('generated/mixins')
+        exclude 'fabric.mod.json'
+        exclude { !it.file.path.contains('generated') && it.name.endsWith('mixins.json') }
+    }
+}
+
+def mixinConfigs = tasks.register('mixinConfigs') {
+    def out = layout.buildDirectory.dir('generated/mixins')
+    inputs.files('../src/main/resources/emclib.mixins.json')
+    outputs.dir(out)
+    doLast {
+        inputs.files.each { source ->
+            def json = new JsonSlurper().parse(source)
+            json.minVersion = '0.8'
+            json.compatibilityLevel = 'JAVA_21'
+            json.mixins = (json.mixins ?: []) + ['forge.ChunkMapAccessor', 'forge.TrackedEntityAccessor']
+            def target = out.get().file(source.name).asFile
+            target.parentFile.mkdirs()
+            target.text = JsonOutput.prettyPrint(JsonOutput.toJson(json))
+        }
+    }
+}
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir.convention layout.projectDirectory.dir('run')
+            args "--mixin.config=${mod_id}.mixins.json"
+        }
+        register('client')
+        register('server') { args '--nogui' }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
+}
+
+processResources {
+    dependsOn mixinConfigs
+    def version = project.version
+    inputs.property 'version', version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    from('../LICENSE') {
+        rename { "${it}_emclib" }
+    }
+    manifest {
+        attributes['MixinConfigs'] = "${mod_id}.mixins.json"
+    }
+}
