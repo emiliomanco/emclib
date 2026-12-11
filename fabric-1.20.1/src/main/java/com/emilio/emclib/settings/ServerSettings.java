@@ -21,7 +21,8 @@ public final class ServerSettings {
 	}
 
 	public interface Source {
-		String json();
+		/** The settings as they are on this server. */
+		String json(MinecraftServer server);
 
 		/** Takes settings an operator sent; false if they were refused, and the operator gets the current ones back. */
 		boolean apply(ServerPlayer editor, String json);
@@ -49,7 +50,7 @@ public final class ServerSettings {
 		}
 		boolean canEdit = canEdit(player);
 		SENT.put(player, canEdit);
-		Net.send(player, new SettingsPayloads.Settings(modId, source.json(), canEdit));
+		Net.send(player, new SettingsPayloads.Settings(modId, source.json(player.getServer()), canEdit));
 	}
 
 	public static void broadcast(MinecraftServer server, String modId) {

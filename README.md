@@ -31,7 +31,7 @@ Forge gets one optional channel per mod named `<modid>:main`, the name the mods 
 
 ```java
 ServerSettings.register(MOD_ID, new ServerSettings.Source() {
-	public String json() { return MyConfig.get().serverJson(); }
+	public String json(MinecraftServer server) { return MyConfig.get().serverJson(); }
 	public boolean apply(ServerPlayer editor, String json) { return MyConfig.applyFromClient(json); }
 });
 ServerSettings.broadcast(server, MOD_ID); // after the server changed them itself
@@ -46,6 +46,8 @@ settings.push(before, MyConfig.get().serverJson());
 ```
 
 Sent on join, again when a player is opped or deopped; only operators or the singleplayer owner may change them.
+Settings kept in world data (game rules, saved data) read the server passed to `json`, and their client
+target returns true from `editsThroughServer()` so singleplayer edits go through the server too.
 
 ## Screens (`client.screen`)
 
