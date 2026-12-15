@@ -1,5 +1,6 @@
 package com.emilio.emclib.ragdoll;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -52,9 +53,24 @@ public final class Ragdolls {
 		return bridge.isRagdoll(entity);
 	}
 
+	/** Same, for any entity: only living ones can be ragdolls. */
+	public static boolean isRagdoll(Entity entity) {
+		return entity instanceof LivingEntity living && bridge.isRagdoll(living);
+	}
+
 	/** World bounds of each limb, or null when the entity is not a ragdoll. */
 	public static AABB @Nullable [] limbs(LivingEntity entity) {
 		return bridge.limbs(entity);
+	}
+
+	/** Same, for any entity; null for anything that is not living. */
+	public static AABB @Nullable [] limbs(Entity entity) {
+		return entity instanceof LivingEntity living ? bridge.limbs(living) : null;
+	}
+
+	/** A player down on the ground bleeding out, waiting to be revived. False when the ragdoll mod does not say. */
+	public static boolean isDowned(LivingEntity entity) {
+		return bridge.isDowned(entity);
 	}
 
 	/** Server only. Ticks 0 means the default duration. */
@@ -82,5 +98,10 @@ public final class Ragdolls {
 		void stop(LivingEntity entity);
 
 		void push(LivingEntity entity, Vec3 point, Vec3 velocity);
+
+		/** Added in EMCLib 1.1.0; bridges written before it answer false. */
+		default boolean isDowned(LivingEntity entity) {
+			return false;
+		}
 	}
 }

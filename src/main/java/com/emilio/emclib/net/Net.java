@@ -5,6 +5,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Collection;
 
 /** Server side of the networking, the same on every loader. */
@@ -38,6 +40,18 @@ public final class Net {
 			send(player, payload);
 		}
 		if (entity instanceof ServerPlayer self) {
+			send(self, payload);
+		}
+	}
+
+	/** Like {@link #sendTracking}, leaving out one player, usually the one who sent the data in the first place. */
+	public static void sendTrackingExcept(Entity entity, CustomPacketPayload payload, @Nullable ServerPlayer except) {
+		for (ServerPlayer player : tracking(entity)) {
+			if (player != except) {
+				send(player, payload);
+			}
+		}
+		if (entity instanceof ServerPlayer self && self != except) {
 			send(self, payload);
 		}
 	}

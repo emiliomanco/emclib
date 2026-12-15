@@ -3,7 +3,11 @@
 Shared code for emiliomanco's mods (EMC's Ragdolls, Lasso, Liquified, ...). Mod id `emclib`, package `com.emilio.emclib`.
 Same four builds as the other mods: Fabric 26.3 (root), Forge 26.3 (`forge-26.3/`, compiles the root sources),
 Fabric 1.20.1 (`fabric-1.20.1/`) and Forge 1.20.1 (`forge-1.20.1/`, compiles the Fabric 1.20.1 sources).
-Only the loader glue differs: `EmcLibMod`, `platform/NetPlatform`, `client/EmcLibClient`, `client/platform/ClientNetPlatform`.
+Only the loader glue differs: `EmcLibMod`, `platform/NetPlatform`, `platform/Loader`, `platform/Tags`, `client/EmcLibClient`,
+`client/platform/ClientNetPlatform`, `client/platform/ClientPlatform` (and on Fabric 1.20.1 `client/mixin/GuiMixin`).
+
+EMCLib is installed on its own; mods that use it list it as a required dependency (`depends` in `fabric.mod.json`,
+`mandatory=true` in `mods.toml`) and do not bundle it.
 
 ## Networking (`net`)
 
@@ -17,6 +21,7 @@ Net.channel(MOD_ID)
 Net.send(player, payload);          // only if that player's game has it
 Net.tracking(entity);               // players that see the entity
 Net.sendTracking(entity, payload);  // those players, plus the entity itself if it is a player
+Net.sendTrackingExcept(entity, payload, sender); // the same, leaving out one player
 
 // Client initializer
 ClientNet.receive(MyPayloads.Sync.TYPE, MyClient::onSync);
@@ -27,23 +32,53 @@ On 1.20.1 payloads implement `com.emilio.emclib.net.Payload` (`type()`, `write`)
 `Payload.Type(id, class, reader)`, and `toClient`/`toServer` take only the type.
 Forge gets one optional channel per mod named `<modid>:main`, the name the mods already used.
 
+## Loader (`platform`)
+
+```java
+Loader.configDir();          // the config folder
+Loader.isLoaded("other_mod");
+Loader.modName("other_mod"); // its display name, or the id when missing
+Tags.isGlass(state);         // glass blocks and panes, with the loader's common tags
+```
+
+## Config files (`settings.ConfigFile`)
+
+```java
+public static final ConfigFile<MyConfig> CONFIG = ConfigFile.of(MOD_ID, MyConfig.class, MyConfig::new)
+		.sanitize(MyConfig::sanitize)  // after every read or receive, before every save
+		.worldFile("myConfig.json")    // optional: a dedicated server keeps it in the world folder
+		.serverSettings();             // optional: registers ServerSettings + ClientSettings for it
+
+CONFIG.get();      // the server's copy while on someone else's server, otherwise this game's own
+CONFIG.save();
+CONFIG.isRemote();
+CONFIG.reset();    // the defaults, in the copy in use
+
+// Settings screen: remember CONFIG.json() when it opens, then on close
+CONFIG.commit(before); // saves locally, or sends the change to the server if this player may
+ClientSettings.handle(MOD_ID).canEdit();
+```
+
+Kept as `<config>/<modid>.json`, read the first time it is needed. A broken file logs a warning and gives the
+defaults. With `worldFile`, a dedicated server switches to `<world>/<name>` while it runs, reads it again when someone
+edits it by hand (checked every 40 ticks) and sends the new settings to everyone.
+
 ## Server settings (`settings`)
 
 ```java
-ServerSettings.register(MOD_ID, new ServerSettings.Source() {
-	public String json(MinecraftServer server) { return MyConfig.get().serverJson(); }
-	public boolean apply(ServerPlayer editor, String json) { return MyConfig.applyFromClient(json); }
-});
-ServerSettings.broadcast(server, MOD_ID); // after the server changed them itself
+ServerSettings.register(MOD_ID, server -> MyConfig.get().serverJson(), (editor, json) -> MyConfig.applyFromClient(json));
+ServerSettings.changed(server, MOD_ID);   // sent once, at the end of this tick, however many times it is called
+ServerSettings.broadcast(server, MOD_ID); // sent right now
 
 // Client
-ClientSettings.Handle settings = ClientSettings.register(MOD_ID, new ClientSettings.Target() {
-	public void receive(String json, boolean singleplayer) { if (!singleplayer) MyConfig.useRemote(json); }
-	public void reset() { MyConfig.dropRemote(); }
-});
+ClientSettings.Handle settings = ClientSettings.register(MOD_ID,
+		(json, singleplayer) -> { if (!singleplayer) MyConfig.useRemote(json); },
+		MyConfig::dropRemote);
 settings.canEdit();
 settings.push(before, MyConfig.get().serverJson());
 ```
+
+The `Source` / `Target` interfaces still work for anything the lambdas do not cover (`editsThroughServer`).
 
 Sent on join, again when a player is opped or deopped; only operators or the singleplayer owner may change them.
 Settings kept in world data (game rules, saved data) read the server passed to `json`, and their client
@@ -51,16 +86,34 @@ target returns true from `editsThroughServer()` so singleplayer edits go through
 
 ## Screens (`client.screen`)
 
-- `NumberBox`: caption plus typed number in one options row, red when the input is bad.
+- `NumberBox`: caption plus typed number in one options row, red when the input is bad. Optional `max`, and
+  `NumberBox.ofInt(font, width, label, value, min, max, editable, intSetter)` for whole numbers.
 - `ServerSettingsRows.add(modId, label, lastScreen -> new MyScreen(lastScreen))`: a row in EMC's Ragdolls' server settings screen.
 - 1.20.1 only: `ListScreen` and `RowList`, the scrolling option list.
 
+## Keys and HUD (`client`, `client.hud`)
+
+```java
+KeyMapping key = ClientKeys.register(new KeyMapping(...)); // client initializer (Forge: mod constructor)
+
+Hud.add(id, layer);                        // just under the chat
+Hud.add(id, Hud.Position.OVERLAY, layer);  // with the vignette and other screen-wide effects
+Hud.hideCrosshair(() -> MyCamera.isThirdPersonBody());
+```
+
+A layer is `(graphics, delta) -> ...` on 26.3 (`GuiGraphicsExtractor`, `DeltaTracker`) and `(graphics, partialTick) -> ...`
+on 1.20.1 (`GuiGraphics`, `float`). Fabric 26.3 uses `HudElementRegistry`, Forge 26.3 `AddGuiOverlayLayersEvent`,
+Forge 1.20.1 `RegisterGuiOverlaysEvent` and Fabric 1.20.1 a mixin in `Gui.render`.
+
 ## Ragdolls (`ragdoll`)
 
-`Ragdolls.isRagdoll`, `limbs`, `start`, `stop`, `push`: plain game types, so a mod can use the ragdolls when they are
-installed without depending on the ragdoll mod. Without it nothing is a ragdoll.
+`Ragdolls.isRagdoll`, `limbs`, `isDowned`, `start`, `stop`, `push`: plain game types, so a mod can use the ragdolls when
+they are installed without depending on the ragdoll mod. Without it nothing is a ragdoll. `isRagdoll` and `limbs` also
+take any `Entity` (false / null when it is not living). `isDowned` is a default method of `Ragdolls.Bridge`, so bridges
+written for 1.0.0 still load and answer false until the ragdoll mod implements it.
 
 ## Events (`event`)
 
-`Event<T>`: listeners plus a combiner deciding how answers add up. EMC's Ragdolls builds its addon hooks on it
-(`RagdollEvents.PASS_THROUGH`, `RagdollClientEvents.MAY_GRAB`, `RagdollClientEvents.BEFORE_PHYSICS`).
+`Event<T>`: listeners plus a combiner deciding how answers add up. Meant for the addon hooks of EMC's Ragdolls
+(`RagdollEvents.PASS_THROUGH`, `RagdollClientEvents.MAY_GRAB`, `RagdollClientEvents.BEFORE_PHYSICS`); those are planned
+in the ragdoll mod and not there yet as of its 1.0.4.

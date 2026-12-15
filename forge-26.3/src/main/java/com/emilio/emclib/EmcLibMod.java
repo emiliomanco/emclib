@@ -2,11 +2,13 @@ package com.emilio.emclib;
 
 import com.emilio.emclib.client.EmcLibClient;
 import com.emilio.emclib.net.Net;
+import com.emilio.emclib.settings.ConfigFile;
 import com.emilio.emclib.settings.ServerSettings;
 import com.emilio.emclib.settings.SettingsPayloads;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -27,11 +29,11 @@ public final class EmcLibMod {
 				ServerSettings.sendTo(player);
 			}
 		});
-		TickEvent.ServerTickEvent.Post.BUS.addListener(event -> {
-			if (event.server().getTickCount() % 40 == 0) {
-				ServerSettings.tick(event.server());
-			}
+		TickEvent.ServerTickEvent.Post.BUS.addListener(event -> ServerSettings.endTick(event.server()));
+		ServerStartedEvent.BUS.addListener(event -> ConfigFile.serverStarted(event.getServer()));
+		ServerStoppedEvent.BUS.addListener(event -> {
+			ServerSettings.clear();
+			ConfigFile.serverStopped(event.getServer());
 		});
-		ServerStoppedEvent.BUS.addListener(event -> ServerSettings.clear());
 	}
 }

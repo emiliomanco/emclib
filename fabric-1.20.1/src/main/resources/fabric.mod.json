@@ -18,7 +18,11 @@
 		]
 	},
 	"mixins": [
-		"emclib.mixins.json"
+		"emclib.mixins.json",
+		{
+			"config": "emclib.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.16.0",
