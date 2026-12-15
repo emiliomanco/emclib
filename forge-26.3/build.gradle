@@ -15,8 +15,11 @@ def shared = file('..')
 def fabricOnly = [
         'src/main/java/com/emilio/emclib/EmcLibMod.java',
         'src/main/java/com/emilio/emclib/platform/NetPlatform.java',
+        'src/main/java/com/emilio/emclib/platform/Loader.java',
+        'src/main/java/com/emilio/emclib/platform/Tags.java',
         'src/client/java/com/emilio/emclib/client/EmcLibClient.java',
         'src/client/java/com/emilio/emclib/client/platform/ClientNetPlatform.java',
+        'src/client/java/com/emilio/emclib/client/platform/ClientPlatform.java',
 ].collect { new File(shared, it).canonicalPath } as Set
 
 sourceSets.main {

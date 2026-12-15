@@ -11,5 +11,6 @@ public class EmcLibClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientNet.receive(SettingsPayloads.Settings.TYPE, ClientSettings::receive);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ClientSettings::reset));
+		ClientSettings.hookConfigFiles();
 	}
 }

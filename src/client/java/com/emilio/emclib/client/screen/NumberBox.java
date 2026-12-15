@@ -11,6 +11,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
 
 /** A caption with a typed number next to it, in one row of an options list. Bad input turns red and is not kept. */
 public final class NumberBox extends AbstractWidget {
@@ -20,6 +21,12 @@ public final class NumberBox extends AbstractWidget {
 	private Component unit = Component.empty();
 
 	public NumberBox(Font font, int width, Component label, double value, boolean decimals, double min, boolean editable, DoubleConsumer setter) {
+		this(font, width, label, value, decimals, min, Double.POSITIVE_INFINITY, editable, setter);
+	}
+
+	/** Only numbers from min to max (both included) are kept. */
+	public NumberBox(Font font, int width, Component label, double value, boolean decimals, double min, double max, boolean editable,
+			DoubleConsumer setter) {
 		super(0, 0, width, 20, label);
 		this.font = font;
 		this.box = new EditBox(font, 0, 0, 60, 20, label);
@@ -27,7 +34,7 @@ public final class NumberBox extends AbstractWidget {
 		this.box.setValue(format(value, decimals));
 		this.box.setEditable(editable);
 		this.box.setResponder(text -> {
-			Double parsed = parse(text, decimals, min);
+			Double parsed = parse(text, decimals, min, max);
 			this.box.setTextColor(parsed == null ? 0xFFFF5555 : 0xFFE0E0E0);
 			if (parsed != null) {
 				setter.accept(parsed);
@@ -35,6 +42,11 @@ public final class NumberBox extends AbstractWidget {
 		});
 		this.active = editable;
 		place();
+	}
+
+	/** Whole numbers from min to max (both included). */
+	public static NumberBox ofInt(Font font, int width, Component label, int value, int min, int max, boolean editable, IntConsumer setter) {
+		return new NumberBox(font, width, label, value, false, min, max, editable, v -> setter.accept((int) v));
 	}
 
 	public NumberBox unit(Component unit) {
@@ -49,10 +61,10 @@ public final class NumberBox extends AbstractWidget {
 		return Double.toString(value);
 	}
 
-	private static Double parse(String text, boolean decimals, double min) {
+	private static Double parse(String text, boolean decimals, double min, double max) {
 		try {
 			double value = decimals ? Double.parseDouble(text.trim().replace(',', '.')) : Integer.parseInt(text.trim());
-			return Double.isFinite(value) && value >= min ? value : null;
+			return Double.isFinite(value) && value >= min && value <= max ? value : null;
 		} catch (NumberFormatException e) {
 			return null;
 		}

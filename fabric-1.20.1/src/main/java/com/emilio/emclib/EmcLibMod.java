@@ -1,6 +1,7 @@
 package com.emilio.emclib;
 
 import com.emilio.emclib.net.Net;
+import com.emilio.emclib.settings.ConfigFile;
 import com.emilio.emclib.settings.ServerSettings;
 import com.emilio.emclib.settings.SettingsPayloads;
 import net.fabricmc.api.ModInitializer;
@@ -16,11 +17,11 @@ public class EmcLibMod implements ModInitializer {
 				.toServer(SettingsPayloads.Update.TYPE, ServerSettings::handleUpdate)
 				.register();
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerSettings.sendTo(handler.player));
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % 40 == 0) {
-				ServerSettings.tick(server);
-			}
+		ServerTickEvents.END_SERVER_TICK.register(ServerSettings::endTick);
+		ServerLifecycleEvents.SERVER_STARTED.register(ConfigFile::serverStarted);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			ServerSettings.clear();
+			ConfigFile.serverStopped(server);
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ServerSettings.clear());
 	}
 }

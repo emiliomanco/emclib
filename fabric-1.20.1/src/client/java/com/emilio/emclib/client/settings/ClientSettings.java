@@ -1,16 +1,20 @@
 package com.emilio.emclib.client.settings;
 
 import com.emilio.emclib.client.net.ClientNet;
+import com.emilio.emclib.settings.ConfigFile;
+import com.emilio.emclib.settings.ServerSettings;
 import com.emilio.emclib.settings.SettingsPayloads;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 
 /** The client end of {@code ServerSettings}: what the server sent for each mod, and whether this player may change it. */
 public final class ClientSettings {
-	private static final Map<String, Handle> HANDLES = new HashMap<>();
+	private static final Map<String, Handle> HANDLES = new ConcurrentHashMap<>();
 
 	private ClientSettings() {
 	}
@@ -35,6 +39,58 @@ public final class ClientSettings {
 		Handle handle = new Handle(modId, target);
 		HANDLES.put(modId, handle);
 		return handle;
+	}
+
+	/** The same with two lambdas: what to do with the server's settings, and how to go back to the local ones. */
+	public static Handle register(String modId, BiConsumer<String, Boolean> receive, Runnable reset) {
+		return register(modId, new Target() {
+			@Override
+			public void receive(String json, boolean singleplayer) {
+				receive.accept(json, singleplayer);
+			}
+
+			@Override
+			public void reset() {
+				reset.run();
+			}
+		});
+	}
+
+	/** The handle a mod registered, or null. */
+	public static @Nullable Handle handle(String modId) {
+		return HANDLES.get(modId);
+	}
+
+	/** Lets {@link ConfigFile#serverSettings()} files take the server's copy and send changes back. */
+	public static void hookConfigFiles() {
+		ConfigFile.clientSide(new ConfigFile.ClientSide() {
+			@Override
+			public void register(ConfigFile<?> file) {
+				ClientSettings.register(file.modId(), (json, singleplayer) -> {
+					// In singleplayer the server's settings are this game's own.
+					if (!singleplayer) {
+						file.useRemote(json);
+					}
+				}, file::dropRemote);
+			}
+
+			@Override
+			public void commit(ConfigFile<?> file, String before) {
+				if (!file.isRemote()) {
+					file.save();
+					// Anyone else on this game's own server (LAN) gets the new settings too.
+					MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+					if (server != null) {
+						ServerSettings.changed(server, file.modId());
+					}
+					return;
+				}
+				Handle handle = HANDLES.get(file.modId());
+				if (handle != null) {
+					handle.push(before, file.json());
+				}
+			}
+		});
 	}
 
 	public static void receive(SettingsPayloads.Settings payload) {

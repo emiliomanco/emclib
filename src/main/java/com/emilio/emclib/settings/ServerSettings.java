@@ -5,9 +5,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
 
 /**
  * Settings that belong to the server. Each mod registers how to write its settings as JSON and how to take them back;
@@ -17,6 +23,8 @@ import java.util.WeakHashMap;
 public final class ServerSettings {
 	private static final Map<String, Source> SOURCES = new LinkedHashMap<>();
 	private static final Map<ServerPlayer, Boolean> SENT = new WeakHashMap<>();
+	/** Mods whose settings changed this tick; each is sent once when the tick ends. */
+	private static final Set<String> CHANGED = ConcurrentHashMap.newKeySet();
 
 	private ServerSettings() {
 	}
@@ -31,6 +39,21 @@ public final class ServerSettings {
 
 	public static void register(String modId, Source source) {
 		SOURCES.put(modId, source);
+	}
+
+	/** The same with two lambdas: how to write the settings, and how to take an operator's changes. */
+	public static void register(String modId, Function<MinecraftServer, String> json, BiPredicate<ServerPlayer, String> apply) {
+		register(modId, new Source() {
+			@Override
+			public String json(MinecraftServer server) {
+				return json.apply(server);
+			}
+
+			@Override
+			public boolean apply(ServerPlayer editor, String text) {
+				return apply.test(editor, text);
+			}
+		});
 	}
 
 	public static boolean canEdit(ServerPlayer player) {
@@ -54,9 +77,33 @@ public final class ServerSettings {
 		Net.send(player, new SettingsPayloads.Settings(modId, source.json(player.level().getServer()), canEdit));
 	}
 
+	/**
+	 * Marks the mod's settings as changed; everyone gets them once, when this server tick ends. Use it instead of
+	 * {@link #broadcast} when one change sets several values. Safe from any thread.
+	 */
+	public static void changed(MinecraftServer server, String modId) {
+		CHANGED.add(modId);
+	}
+
+	/** Sends the mod's settings to everyone right now. */
 	public static void broadcast(MinecraftServer server, String modId) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			sendTo(player, modId);
+		}
+	}
+
+	/** Called by EMCLib at the end of every server tick. */
+	public static void endTick(MinecraftServer server) {
+		if (!CHANGED.isEmpty()) {
+			List<String> changed = new ArrayList<>(CHANGED);
+			CHANGED.removeAll(changed);
+			for (String modId : changed) {
+				broadcast(server, modId);
+			}
+		}
+		if (server.getTickCount() % 40 == 0) {
+			ConfigFile.tick(server);
+			tick(server);
 		}
 	}
 
@@ -79,10 +126,11 @@ public final class ServerSettings {
 			sendTo(player, payload.modId());
 			return;
 		}
-		broadcast(player.level().getServer(), payload.modId());
+		changed(player.level().getServer(), payload.modId());
 	}
 
 	public static void clear() {
 		SENT.clear();
+		CHANGED.clear();
 	}
 }
