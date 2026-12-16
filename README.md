@@ -52,11 +52,14 @@ public static final ConfigFile<MyConfig> CONFIG = ConfigFile.of(MOD_ID, MyConfig
 		.sanitize(MyConfig::sanitize)  // after every read or receive, before every save
 		.worldFile("myConfig.json")    // optional: a dedicated server keeps it in the world folder
 		.serverSettings();             // optional: registers ServerSettings + ClientSettings for it
+		// optional: per-player fields, never sent to / taken from a server nor kept in the world file
+		.clientFields("cameraMode", "particles");
 
 CONFIG.get();      // the server's copy while on someone else's server, otherwise this game's own
 CONFIG.save();
 CONFIG.isRemote();
 CONFIG.reset();    // the defaults, in the copy in use
+CONFIG.serverJson(config); // without the client fields
 
 // Settings screen: remember CONFIG.json() when it opens, then on close
 CONFIG.commit(before); // saves locally, or sends the change to the server if this player may

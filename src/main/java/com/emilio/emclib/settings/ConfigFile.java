@@ -4,6 +4,9 @@ import com.emilio.emclib.EmcLib;
 import com.emilio.emclib.platform.Loader;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -42,6 +46,8 @@ public final class ConfigFile<T> {
 	private Consumer<T> sanitizer = config -> {
 	};
 	private @Nullable String worldFileName;
+	/** Fields that are this player's own choice: never sent to or taken from a server. */
+	private Set<String> clientFields = Set.of();
 	private boolean synced;
 
 	private @Nullable T local;
@@ -66,6 +72,16 @@ public final class ConfigFile<T> {
 		return this;
 	}
 
+	/**
+	 * Fields that belong to each player, not to the server (camera, particles...). They are left out of what the server
+	 * sends, of the world file and of operators' edits; on someone else's server the player keeps their own values, and
+	 * changing them there saves them locally.
+	 */
+	public ConfigFile<T> clientFields(String... names) {
+		this.clientFields = Set.of(names);
+		return this;
+	}
+
 	/** On a dedicated server, keep the settings in this file inside the world folder instead, while it runs. */
 	public ConfigFile<T> worldFile(String fileName) {
 		this.worldFileName = fileName;
@@ -82,7 +98,7 @@ public final class ConfigFile<T> {
 			return this;
 		}
 		this.synced = true;
-		ServerSettings.register(this.modId, server -> this.json(this.local()), (editor, json) -> this.applyFromClient(json));
+		ServerSettings.register(this.modId, server -> this.serverJson(this.local()), (editor, json) -> this.applyFromClient(json));
 		synchronized (SYNCED) {
 			SYNCED.add(this);
 			if (clientSide != null) {
@@ -127,7 +143,7 @@ public final class ConfigFile<T> {
 	}
 
 	public void useRemote(String json) {
-		T parsed = this.parse(json);
+		T parsed = this.parse(this.withClientFields(json, this.local()));
 		if (parsed != null) {
 			this.remote = parsed;
 		}
@@ -145,6 +161,36 @@ public final class ConfigFile<T> {
 		return GSON.toJson(config);
 	}
 
+	/** The settings without the client fields: what a server sends and keeps in its world file. */
+	public String serverJson(T config) {
+		if (this.clientFields.isEmpty()) {
+			return this.json(config);
+		}
+		JsonObject tree = GSON.toJsonTree(config).getAsJsonObject();
+		this.clientFields.forEach(tree::remove);
+		return GSON.toJson(tree);
+	}
+
+	/** The JSON with the client fields taken from {@code source}. */
+	private String withClientFields(String json, T source) {
+		if (this.clientFields.isEmpty()) {
+			return json;
+		}
+		try {
+			JsonObject tree = JsonParser.parseString(json).getAsJsonObject();
+			JsonObject own = GSON.toJsonTree(source).getAsJsonObject();
+			for (String field : this.clientFields) {
+				JsonElement value = own.get(field);
+				if (value != null) {
+					tree.add(field, value);
+				}
+			}
+			return GSON.toJson(tree);
+		} catch (Exception e) {
+			return json;
+		}
+	}
+
 	/** The settings in the text, fixed up, or null when it is not valid JSON for them. */
 	public @Nullable T parse(String json) {
 		try {
@@ -160,7 +206,7 @@ public final class ConfigFile<T> {
 
 	/** Server: settings an operator sent. False when they are not valid. */
 	public boolean applyFromClient(String json) {
-		T parsed = this.parse(json);
+		T parsed = this.parse(this.withClientFields(json, this.local()));
 		if (parsed == null) {
 			return false;
 		}
@@ -183,7 +229,7 @@ public final class ConfigFile<T> {
 		Path path = this.path();
 		try {
 			Files.createDirectories(path.getParent());
-			Files.writeString(path, this.json(config));
+			Files.writeString(path, this.worldFile != null ? this.serverJson(config) : this.json(config));
 		} catch (IOException e) {
 			EmcLib.LOGGER.warn("Failed to write {}", path, e);
 		}
@@ -198,6 +244,15 @@ public final class ConfigFile<T> {
 	 */
 	public void commit(String before) {
 		this.sanitizer.accept(this.get());
+		T remote = this.remote;
+		if (remote != null && !this.clientFields.isEmpty()) {
+			// Client fields changed on someone else's server are this player's own: keep them locally.
+			T merged = this.parse(this.withClientFields(this.json(this.local()), remote));
+			if (merged != null) {
+				this.local = merged;
+				this.save();
+			}
+		}
 		if (clientSide != null && this.synced) {
 			clientSide.commit(this, before);
 		} else {
