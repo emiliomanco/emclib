@@ -99,7 +99,7 @@ public final class Ragdolls {
 
 		void push(LivingEntity entity, Vec3 point, Vec3 velocity);
 
-		/** Added in EMCLib 1.1.0; bridges written before it answer false. */
+		/** Added late in EMCLib 1.0.0; bridges written before it answer false. */
 		default boolean isDowned(LivingEntity entity) {
 			return false;
 		}
