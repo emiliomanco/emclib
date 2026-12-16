@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -36,12 +37,12 @@ public final class ClientPlatform {
 		(position == Hud.Position.OVERLAY ? OVERLAY : BEFORE_CHAT).add(layer);
 	}
 
-	public static <T extends Entity> void entityRenderer(EntityType<? extends T> type, EntityRendererProvider<T> provider) {
-		EntityRendererRegistry.register(type, provider);
+	public static <T extends Entity> void entityRenderer(Supplier<? extends EntityType<? extends T>> type, EntityRendererProvider<T> provider) {
+		EntityRendererRegistry.register(type.get(), provider);
 	}
 
-	public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, S> screen) {
-		MenuScreens.register(type, screen);
+	public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<? extends MenuType<? extends M>> type, MenuScreens.ScreenConstructor<M, S> screen) {
+		MenuScreens.register(type.get(), screen);
 	}
 
 	/** Fabric has no mods list of its own; the screen is reached from the EMC screen. */

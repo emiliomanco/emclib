@@ -21,12 +21,12 @@ public final class RegPlatform {
 	private RegPlatform() {
 	}
 
-	public static <V, T extends V> void register(Registry<V> registry, Identifier id, T value) {
-		Registry.register(registry, id, value);
+	public static <V> void register(Registry<V> registry, Identifier id, Supplier<? extends V> factory) {
+		Registry.register(registry, id, factory.get());
 	}
 
-	public static <T extends LivingEntity> void attributes(EntityType<T> type, Supplier<AttributeSupplier.Builder> attributes) {
-		FabricDefaultAttributeRegistry.register(type, attributes.get());
+	public static void attributes(Supplier<? extends EntityType<? extends LivingEntity>> type, Supplier<AttributeSupplier.Builder> attributes) {
+		FabricDefaultAttributeRegistry.register(type.get(), attributes.get());
 	}
 
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {

@@ -17,7 +17,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -139,11 +138,7 @@ public final class EmcLibMod {
 				LivingEvents.AFTER_DEATH.invoker().died(event.getEntity(), event.getSource());
 			}
 		});
-		bus.addListener(EventPriority.LOWEST, false, (LivingDamageEvent event) -> {
-			if (!event.getEntity().level().isClientSide()) {
-				LivingEvents.AFTER_DAMAGE.invoker().damaged(event.getEntity(), event.getSource(), event.getAmount());
-			}
-		});
+		// AFTER_DAMAGE comes from mixin.LivingEntityDamageMixin, so "taken" means the same on every loader.
 
 		bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
 			InteractionResult result = InteractEvents.USE_BLOCK.invoker().use(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());

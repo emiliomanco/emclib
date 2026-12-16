@@ -22,6 +22,10 @@ import java.util.function.Supplier;
 /**
  * Registering game objects the same way on every loader. Call it from the mod's initializer (Forge: its constructor).
  * Fabric registers right away; Forge keeps the entries and registers them when it fires RegisterEvent.
+ * <p>
+ * Forge refuses new items, entity types and the like outside its register event, so on Forge pass a factory
+ * ({@code Reg.item(id, () -> new MyItem(...))}) and keep the returned {@link RegEntry}; the instance overloads are
+ * only safe for objects that can be built early (they are fine on Fabric).
  */
 public final class Reg {
 	private Reg() {
@@ -29,30 +33,54 @@ public final class Reg {
 
 	/** Any registry, e.g. {@code Reg.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, type)}. */
 	public static <V, T extends V> T register(Registry<V> registry, Identifier id, T value) {
-		RegPlatform.register(registry, id, value);
+		RegPlatform.register(registry, id, () -> value);
 		return value;
+	}
+
+	/** Any registry, built from a factory (Forge: inside RegisterEvent). */
+	public static <V, T extends V> RegEntry<T> register(Registry<V> registry, Identifier id, Supplier<T> factory) {
+		return lazy(registry, id, new RegEntry<>(factory));
 	}
 
 	public static <T extends Item> T item(Identifier id, T item) {
 		return register(BuiltInRegistries.ITEM, id, item);
 	}
 
+	/** An item built from a factory; the entry is also an ItemLike once registered. */
+	public static <T extends Item> ItemEntry<T> item(Identifier id, Supplier<T> factory) {
+		return lazy(BuiltInRegistries.ITEM, id, new ItemEntry<>(factory));
+	}
+
 	public static <T extends Entity> EntityType<T> entity(Identifier id, EntityType<T> type) {
 		return register(BuiltInRegistries.ENTITY_TYPE, id, type);
+	}
+
+	public static <T extends Entity> RegEntry<EntityType<T>> entity(Identifier id, Supplier<EntityType<T>> factory) {
+		return lazy(BuiltInRegistries.ENTITY_TYPE, id, new RegEntry<>(factory));
 	}
 
 	/** A living entity with its default attributes (Fabric: FabricDefaultAttributeRegistry, Forge: EntityAttributeCreationEvent). */
 	public static <T extends LivingEntity> EntityType<T> entity(Identifier id, EntityType<T> type, Supplier<AttributeSupplier.Builder> attributes) {
 		entity(id, type);
-		RegPlatform.attributes(type, attributes);
+		RegPlatform.attributes(() -> type, attributes);
 		return type;
+	}
+
+	public static <T extends LivingEntity> RegEntry<EntityType<T>> entity(Identifier id, Supplier<EntityType<T>> factory, Supplier<AttributeSupplier.Builder> attributes) {
+		RegEntry<EntityType<T>> entry = entity(id, factory);
+		RegPlatform.attributes(entry, attributes);
+		return entry;
 	}
 
 	public static <T extends MenuType<?>> T menu(Identifier id, T type) {
 		return register(BuiltInRegistries.MENU, id, type);
 	}
 
-	/** Puts the items in the creative tab right after {@code after}, in this order. */
+	public static <T extends MenuType<?>> RegEntry<T> menu(Identifier id, Supplier<T> factory) {
+		return lazy(BuiltInRegistries.MENU, id, new RegEntry<>(factory));
+	}
+
+	/** Puts the items in the creative tab right after {@code after}, in this order. Item entries work here too. */
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, ItemLike... items) {
 		creativeAfter(tab, after, () -> Arrays.stream(items).map(ItemStack::new).toList());
 	}
@@ -60,5 +88,10 @@ public final class Reg {
 	/** The same with stacks, asked for only when the tab is built. */
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {
 		RegPlatform.creativeAfter(tab, after, stacks);
+	}
+
+	private static <V, T extends V, E extends RegEntry<T>> E lazy(Registry<V> registry, Identifier id, E entry) {
+		RegPlatform.register(registry, id, entry::create);
+		return entry;
 	}
 }

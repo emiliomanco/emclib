@@ -133,7 +133,8 @@ PlayerEvents.JOIN / LEAVE                              // (ServerPlayer)
 PlayerEvents.CHANGE_LEVEL                              // (ServerPlayer, ServerLevel from, ServerLevel to)
 PlayerEvents.START_TRACKING                            // (Entity entity, ServerPlayer player)
 LivingEvents.ALLOW_DAMAGE / ALLOW_DEATH                // (LivingEntity, DamageSource) -> boolean, any false cancels
-LivingEvents.AFTER_DAMAGE                              // (LivingEntity, DamageSource, float taken), not when blocked
+LivingEvents.AFTER_DAMAGE                              // (LivingEntity, DamageSource, float taken), not when blocked;
+                                                       // taken = health + absorption really lost, same on every loader
 LivingEvents.AFTER_DEATH                               // (LivingEntity, DamageSource)
 
 // Right clicks, both sides like the loaders' own events: the first result that is not PASS cancels vanilla
@@ -151,9 +152,9 @@ ClientEvents.ATTACK        // (Minecraft, LocalPlayer) -> boolean, true = used: 
 
 Example: `ServerEvents.END_TICK.register(server -> MyMod.tick(server));`
 
-Where the loader has nothing: Fabric 1.20.1 fires `AFTER_DAMAGE` (from the health lost in `LivingEntity.hurt`),
-`LEVEL_SAVE` (`ServerLevel.save`) and `ALLOW_SCROLL` (`MouseHandler.onScroll`) from EMCLib mixins; Forge 1.20.1 only
-passes the vertical wheel to `ALLOW_SCROLL` (dx is 0).
+`AFTER_DAMAGE` comes from EMCLib's own mixin on every loader (`LivingEntity.hurtServer` on 26.3, `hurt` on 1.20.1),
+so a hit counts the same everywhere. Fabric 1.20.1 also fires `LEVEL_SAVE` (`ServerLevel.save`) and `ALLOW_SCROLL`
+(`MouseHandler.onScroll`) from EMCLib mixins; Forge 1.20.1 only passes the vertical wheel to `ALLOW_SCROLL` (dx is 0).
 
 The addon hooks of EMC's Ragdolls use the same `Event<T>` and live in the ragdoll mod:
 `com.emilio.ragdoll.api.RagdollEvents.PASS_THROUGH` `(RagdollData data, int otherEntityId) -> boolean` (any true),
@@ -165,6 +166,14 @@ The addon hooks of EMC's Ragdolls use the same `Event<T>` and live in the ragdol
 
 ```java
 // Initializer (Forge: constructor). Fabric registers right away, Forge on RegisterEvent.
+// Forge refuses new items / entity types before RegisterEvent: give it a factory and keep the entry.
+public static final ItemEntry<MyItem> MY_ITEM = Reg.item(id, () -> new MyItem(props));       // ItemLike once registered
+public static final RegEntry<EntityType<MyMob>> MY_MOB = Reg.entity(id, () -> MyMob.TYPE_BUILDER.build(key), MyMob::createAttributes);
+Reg.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, () -> type);  // any registry, from a factory
+MY_ITEM.get();                                                         // after registration (always, once in game)
+Reg.gameRule("myRule", GameRules.Category.UPDATES, false);             // 1.20.1 only; 26.3 uses BuiltInRegistries.GAME_RULE
+
+// Ready-made instances still work where the loader allows them (Fabric, or objects Forge lets you build early):
 Reg.item(id, item);
 Reg.entity(id, type);
 Reg.entity(id, type, MyMob::createAttributes);   // with default attributes
@@ -174,9 +183,9 @@ Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.LEAD, item);      
 Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.MILK_BUCKET, MyItems::stacks); // stacks asked when the tab is built
 
 // Client initializer
-ClientReg.entityRenderer(type, MyRenderer::new);
-ClientReg.noopRenderer(type);
-ClientReg.menuScreen(menuType, MyScreen::new);
+ClientReg.entityRenderer(type, MyRenderer::new);   // also takes the RegEntry / any Supplier
+ClientReg.noopRenderer(type);                       // also takes a Supplier
+ClientReg.menuScreen(menuType, MyScreen::new);      // also takes a Supplier
 ```
 
 ## The EMC screen (`client.screen`)
@@ -184,9 +193,19 @@ ClientReg.menuScreen(menuType, MyScreen::new);
 EMCLib puts one "EMC" button in Options (left of the Accessibility row) when any mod has a row, and it opens a list:
 
 ```java
-ConfigScreens.register(MOD_ID, parent -> new MyOptionsScreen(parent)); // a row with the mod's name, and Forge's mods list
+ConfigScreens.register(MOD_ID, parent -> new MyOptionsScreen(parent)); // a row with the mod's name + the mods list
+ConfigScreens.modsList(MOD_ID, parent -> new MyScreen(parent));        // only the mods list (no EMC row)
 ClientRows.add(MOD_ID, label, parent -> new MyScreen(parent));         // a row with any label
 ```
 
 `ServerSettingsRows` rows are listed there too, under "Server settings", so they show up even without the ragdoll mod.
-Fabric's Mod Menu is not hooked.
+"Mods list" means Forge's Config button and, on Fabric, Mod Menu when it is installed (EMCLib's `modmenu` entrypoint;
+mods do not need Mod Menu as a dependency).
+
+## Updating the jars in a mod
+
+EMCLib stays at 1.0.0, so a new jar has the same file name as the old one and Gradle keeps the old one cached.
+After copying new jars into `libs/`, clear the caches once: delete the mod's `build/` and `.gradle/` folders in every
+build (root, `forge-26.3/`, `fabric-1.20.1/`, `forge-1.20.1/`) and run the next build with `--refresh-dependencies`.
+If Forge 1.20.1 still sees the old classes, also delete any folder named `emclib*` under `~/.gradle/caches/forge_gradle/`
+(ForgeGradle's deobf cache).

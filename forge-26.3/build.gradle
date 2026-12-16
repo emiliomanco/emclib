@@ -21,6 +21,7 @@ def fabricOnly = [
         'src/client/java/com/emilio/emclib/client/EmcLibClient.java',
         'src/client/java/com/emilio/emclib/client/platform/ClientNetPlatform.java',
         'src/client/java/com/emilio/emclib/client/platform/ClientPlatform.java',
+        'src/client/java/com/emilio/emclib/client/modmenu/EmcModMenu.java',
 ].collect { new File(shared, it).canonicalPath } as Set
 
 sourceSets.main {

@@ -1,4 +1,4 @@
-package com.emilio.emclib.mixin.fabric;
+package com.emilio.emclib.mixin;
 
 import com.emilio.emclib.event.LivingEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Fabric API on 1.20.1 has no AFTER_DAMAGE: the damage taken is the health (and absorption) lost in hurt. */
+/** Fires LivingEvents.AFTER_DAMAGE the same way on every loader: "taken" is the health plus absorption the hit really removed. Not fired when hurt returned false (blocked or cancelled). */
 @Mixin(LivingEntity.class)
-abstract class LivingEntityMixin {
+abstract class LivingEntityDamageMixin {
 	@Unique
 	private float emclib$before;
 	@Unique

@@ -65,11 +65,7 @@ public class EmcLibMod implements ModInitializer {
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> LivingEvents.ALLOW_DAMAGE.invoker().allow(entity, source));
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> LivingEvents.ALLOW_DEATH.invoker().allow(entity, source));
-		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, taken, blocked) -> {
-			if (!blocked) {
-				LivingEvents.AFTER_DAMAGE.invoker().damaged(entity, source, taken);
-			}
-		});
+		// AFTER_DAMAGE comes from mixin.LivingEntityDamageMixin, so "taken" means the same on every loader.
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> LivingEvents.AFTER_DEATH.invoker().died(entity, source));
 
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> InteractEvents.USE_BLOCK.invoker().use(player, level, hand, hit));

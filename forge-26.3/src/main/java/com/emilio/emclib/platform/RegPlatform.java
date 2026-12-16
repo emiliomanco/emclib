@@ -28,11 +28,11 @@ public final class RegPlatform {
 	private RegPlatform() {
 	}
 
-	public static <V, T extends V> void register(Registry<V> registry, Identifier id, T value) {
-		ENTRIES.add(new Entry(registry.key(), id, value));
+	public static <V> void register(Registry<V> registry, Identifier id, Supplier<? extends V> factory) {
+		ENTRIES.add(new Entry(registry.key(), id, factory));
 	}
 
-	public static <T extends LivingEntity> void attributes(EntityType<T> type, Supplier<AttributeSupplier.Builder> attributes) {
+	public static void attributes(Supplier<? extends EntityType<? extends LivingEntity>> type, Supplier<AttributeSupplier.Builder> attributes) {
 		ATTRIBUTES.add(new Attributes(type, attributes));
 	}
 
@@ -45,12 +45,12 @@ public final class RegPlatform {
 	public static void init(FMLJavaModLoadingContext context) {
 		RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
 			for (Entry entry : ENTRIES) {
-				event.register((ResourceKey) entry.registry(), helper -> ((net.minecraftforge.registries.RegisterEvent.RegisterHelper) helper).register(entry.id(), entry.value()));
+				event.register((ResourceKey) entry.registry(), helper -> ((net.minecraftforge.registries.RegisterEvent.RegisterHelper) helper).register(entry.id(), entry.factory().get()));
 			}
 		});
 		EntityAttributeCreationEvent.BUS.addListener(event -> {
 			for (Attributes attributes : ATTRIBUTES) {
-				event.put((EntityType) attributes.type(), attributes.builder().get().build());
+				event.put((EntityType) attributes.type().get(), attributes.builder().get().build());
 			}
 		});
 		BuildCreativeModeTabContentsEvent.BUS.addListener(event -> {
@@ -67,10 +67,10 @@ public final class RegPlatform {
 		});
 	}
 
-	private record Entry(ResourceKey<? extends Registry<?>> registry, Identifier id, Object value) {
+	private record Entry(ResourceKey<? extends Registry<?>> registry, Identifier id, Supplier<?> factory) {
 	}
 
-	private record Attributes(EntityType<? extends LivingEntity> type, Supplier<AttributeSupplier.Builder> builder) {
+	private record Attributes(Supplier<? extends EntityType<? extends LivingEntity>> type, Supplier<AttributeSupplier.Builder> builder) {
 	}
 
 	private record Creative(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {

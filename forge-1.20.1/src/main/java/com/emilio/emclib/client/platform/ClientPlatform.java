@@ -25,6 +25,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -49,12 +50,12 @@ public final class ClientPlatform {
 		HUD.add(new HudLayer(id, position, layer));
 	}
 
-	public static <T extends Entity> void entityRenderer(EntityType<? extends T> type, EntityRendererProvider<T> provider) {
+	public static <T extends Entity> void entityRenderer(Supplier<? extends EntityType<? extends T>> type, EntityRendererProvider<T> provider) {
 		RENDERERS.add(new Renderer<>(type, provider));
 	}
 
-	public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, S> screen) {
-		MENU_SCREENS.add(() -> MenuScreens.register(type, screen));
+	public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<? extends MenuType<? extends M>> type, MenuScreens.ScreenConstructor<M, S> screen) {
+		MENU_SCREENS.add(() -> MenuScreens.register(type.get(), screen));
 	}
 
 	/** Shown from Forge's mods list. */
@@ -91,9 +92,9 @@ public final class ClientPlatform {
 		});
 	}
 
-	private record Renderer<T extends Entity>(EntityType<? extends T> type, EntityRendererProvider<T> provider) {
+	private record Renderer<T extends Entity>(Supplier<? extends EntityType<? extends T>> type, EntityRendererProvider<T> provider) {
 		void register(EntityRenderersEvent.RegisterRenderers event) {
-			event.registerEntityRenderer(this.type, this.provider);
+			event.registerEntityRenderer(this.type.get(), this.provider);
 		}
 	}
 

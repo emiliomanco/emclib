@@ -18,11 +18,11 @@ def fabricOnly = [
         'src/main/java/com/emilio/emclib/platform/Loader.java',
         'src/main/java/com/emilio/emclib/platform/Tags.java',
         'src/main/java/com/emilio/emclib/platform/RegPlatform.java',
-        'src/main/java/com/emilio/emclib/mixin/fabric/LivingEntityMixin.java',
         'src/main/java/com/emilio/emclib/mixin/fabric/ServerLevelMixin.java',
         'src/client/java/com/emilio/emclib/client/EmcLibClient.java',
         'src/client/java/com/emilio/emclib/client/platform/ClientNetPlatform.java',
         'src/client/java/com/emilio/emclib/client/platform/ClientPlatform.java',
+        'src/client/java/com/emilio/emclib/client/modmenu/EmcModMenu.java',
         'src/client/java/com/emilio/emclib/client/mixin/GuiMixin.java',
         'src/client/java/com/emilio/emclib/client/mixin/MouseHandlerMixin.java',
 ].collect { new File(shared, it).canonicalPath } as Set

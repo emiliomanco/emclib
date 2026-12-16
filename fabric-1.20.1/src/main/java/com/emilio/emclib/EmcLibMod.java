@@ -44,7 +44,7 @@ public class EmcLibMod implements ModInitializer {
 
 	/**
 	 * Connects EMCLib's loader-neutral events to Fabric API. AFTER_DAMAGE and LEVEL_SAVE have no Fabric API event on
-	 * 1.20.1; mixin.fabric.LivingEntityMixin and ServerLevelMixin fire them.
+	 * 1.20.1: mixin.LivingEntityDamageMixin (all loaders) and mixin.fabric.ServerLevelMixin fire them.
 	 */
 	private static void hookEvents() {
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> ServerEvents.STARTING.invoker().run(server));

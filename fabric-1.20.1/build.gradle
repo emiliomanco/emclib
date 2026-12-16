@@ -17,7 +17,13 @@ loom {
 	}
 }
 
+repositories {
+	// Mod Menu, compile only: EMCLib's "modmenu" entrypoint is only loaded when Mod Menu is installed.
+	maven { url = "https://maven.terraformersmc.com/releases/"; content { includeGroup "com.terraformersmc" } }
+}
+
 dependencies {
+	modCompileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"

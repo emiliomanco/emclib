@@ -15,6 +15,9 @@
 		],
 		"client": [
 			"com.emilio.emclib.client.EmcLibClient"
+		],
+		"modmenu": [
+			"com.emilio.emclib.client.modmenu.EmcModMenu"
 		]
 	},
 	"mixins": [

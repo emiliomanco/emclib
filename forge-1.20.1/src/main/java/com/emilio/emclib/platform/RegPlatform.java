@@ -8,6 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.ItemLike;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -28,12 +29,20 @@ public final class RegPlatform {
 	private RegPlatform() {
 	}
 
-	public static <V, T extends V> void register(Registry<V> registry, ResourceLocation id, T value) {
-		ENTRIES.add(new Entry(registry.key(), id, value));
+	public static <V> void register(Registry<V> registry, ResourceLocation id, Supplier<? extends V> factory) {
+		ENTRIES.add(new Entry(registry.key(), id, factory));
 	}
 
-	public static <T extends LivingEntity> void attributes(EntityType<T> type, Supplier<AttributeSupplier.Builder> attributes) {
+	public static void attributes(Supplier<? extends EntityType<? extends LivingEntity>> type, Supplier<AttributeSupplier.Builder> attributes) {
 		ATTRIBUTES.add(new Attributes(type, attributes));
+	}
+
+	public static GameRules.Key<GameRules.BooleanValue> booleanRule(String name, GameRules.Category category, boolean value) {
+		return GameRules.register(name, category, GameRules.BooleanValue.create(value));
+	}
+
+	public static GameRules.Key<GameRules.IntegerValue> intRule(String name, GameRules.Category category, int value) {
+		return GameRules.register(name, category, GameRules.IntegerValue.create(value));
 	}
 
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {
@@ -45,12 +54,12 @@ public final class RegPlatform {
 	public static void init(IEventBus modBus) {
 		modBus.addListener((RegisterEvent event) -> {
 			for (Entry entry : ENTRIES) {
-				event.register((ResourceKey) entry.registry(), helper -> ((net.minecraftforge.registries.RegisterEvent.RegisterHelper) helper).register(entry.id(), entry.value()));
+				event.register((ResourceKey) entry.registry(), helper -> ((net.minecraftforge.registries.RegisterEvent.RegisterHelper) helper).register(entry.id(), entry.factory().get()));
 			}
 		});
 		modBus.addListener((EntityAttributeCreationEvent event) -> {
 			for (Attributes attributes : ATTRIBUTES) {
-				event.put((EntityType) attributes.type(), attributes.builder().get().build());
+				event.put((EntityType) attributes.type().get(), attributes.builder().get().build());
 			}
 		});
 		modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
@@ -67,10 +76,10 @@ public final class RegPlatform {
 		});
 	}
 
-	private record Entry(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+	private record Entry(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Supplier<?> factory) {
 	}
 
-	private record Attributes(EntityType<? extends LivingEntity> type, Supplier<AttributeSupplier.Builder> builder) {
+	private record Attributes(Supplier<? extends EntityType<? extends LivingEntity>> type, Supplier<AttributeSupplier.Builder> builder) {
 	}
 
 	private record Creative(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {
