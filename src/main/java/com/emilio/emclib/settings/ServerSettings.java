@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +22,8 @@ import java.util.function.Function;
  * singleplayer owner) send changes.
  */
 public final class ServerSettings {
-	private static final Map<String, Source> SOURCES = new LinkedHashMap<>();
-	private static final Map<ServerPlayer, Boolean> SENT = new WeakHashMap<>();
+	private static final Map<String, Source> SOURCES = Collections.synchronizedMap(new LinkedHashMap<>());
+	private static final Map<ServerPlayer, Boolean> SENT = Collections.synchronizedMap(new WeakHashMap<>());
 	/** Mods whose settings changed this tick; each is sent once when the tick ends. */
 	private static final Set<String> CHANGED = ConcurrentHashMap.newKeySet();
 
@@ -56,13 +57,19 @@ public final class ServerSettings {
 		});
 	}
 
+	private static List<String> sourceIds() {
+		synchronized (SOURCES) {
+			return List.copyOf(SOURCES.keySet());
+		}
+	}
+
 	public static boolean canEdit(ServerPlayer player) {
 		return player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
 				|| player.level().getServer().isSingleplayerOwner(player.nameAndId());
 	}
 
 	public static void sendTo(ServerPlayer player) {
-		for (String modId : SOURCES.keySet()) {
+		for (String modId : sourceIds()) {
 			sendTo(player, modId);
 		}
 	}

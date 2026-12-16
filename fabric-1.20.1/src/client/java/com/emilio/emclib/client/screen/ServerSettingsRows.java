@@ -5,11 +5,12 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
 /** Extra rows for the ragdoll mod's server settings screen, one per addon, each opening the addon's own screen. */
 public final class ServerSettingsRows {
-	private static final List<Row> ROWS = new ArrayList<>();
+	private static final List<Row> ROWS = new CopyOnWriteArrayList<>();
 
 	private ServerSettingsRows() {
 	}

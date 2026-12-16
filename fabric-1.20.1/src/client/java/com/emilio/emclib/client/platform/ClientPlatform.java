@@ -4,7 +4,18 @@ import com.emilio.emclib.client.hud.Hud;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+
+import java.util.function.Function;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -23,6 +34,18 @@ public final class ClientPlatform {
 
 	public static void addHud(ResourceLocation id, Hud.Position position, Hud.Layer layer) {
 		(position == Hud.Position.OVERLAY ? OVERLAY : BEFORE_CHAT).add(layer);
+	}
+
+	public static <T extends Entity> void entityRenderer(EntityType<? extends T> type, EntityRendererProvider<T> provider) {
+		EntityRendererRegistry.register(type, provider);
+	}
+
+	public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, S> screen) {
+		MenuScreens.register(type, screen);
+	}
+
+	/** Fabric has no mods list of its own; the screen is reached from the EMC screen. */
+	public static void configScreen(String modId, Function<Screen, Screen> screen) {
 	}
 
 	public static void renderHud(Hud.Position position, GuiGraphics graphics, float partialTick) {

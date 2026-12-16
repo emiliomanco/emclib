@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 public final class ConfigFile<T> {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final List<ConfigFile<?>> WORLD_FILES = new CopyOnWriteArrayList<>();
-	private static final List<ConfigFile<?>> SYNCED = new ArrayList<>();
+	private static final List<ConfigFile<?>> SYNCED = new CopyOnWriteArrayList<>();
 	private static @Nullable ClientSide clientSide;
 
 	private final String modId;

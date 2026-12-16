@@ -43,6 +43,11 @@ public final class ClientSettings {
 
 	/** The same with two lambdas: what to do with the server's settings, and how to go back to the local ones. */
 	public static Handle register(String modId, BiConsumer<String, Boolean> receive, Runnable reset) {
+		return register(modId, receive, reset, false);
+	}
+
+	/** The same, saying whether singleplayer edits also go through the server (settings kept in world data). */
+	public static Handle register(String modId, BiConsumer<String, Boolean> receive, Runnable reset, boolean editsThroughServer) {
 		return register(modId, new Target() {
 			@Override
 			public void receive(String json, boolean singleplayer) {
@@ -52,6 +57,11 @@ public final class ClientSettings {
 			@Override
 			public void reset() {
 				reset.run();
+			}
+
+			@Override
+			public boolean editsThroughServer() {
+				return editsThroughServer;
 			}
 		});
 	}
