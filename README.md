@@ -4,7 +4,11 @@ Shared code for emiliomanco's mods (EMC's Ragdolls, Lasso, Liquified, ...). Mod 
 Same four builds as the other mods: Fabric 26.3 (root), Forge 26.3 (`forge-26.3/`, compiles the root sources),
 Fabric 1.20.1 (`fabric-1.20.1/`) and Forge 1.20.1 (`forge-1.20.1/`, compiles the Fabric 1.20.1 sources).
 Only the loader glue differs: `EmcLibMod`, `platform/NetPlatform`, `platform/Loader`, `platform/Tags`, `client/EmcLibClient`,
-`client/platform/ClientNetPlatform`, `client/platform/ClientPlatform` (and on Fabric 1.20.1 `client/mixin/GuiMixin`).
+`platform/RegPlatform`, `client/platform/ClientNetPlatform`, `client/platform/ClientPlatform` (and on Fabric 1.20.1 the
+mixins `client/mixin/GuiMixin`, `client/mixin/MouseHandlerMixin`, `mixin/fabric/LivingEntityMixin`, `mixin/fabric/ServerLevelMixin`).
+
+Version: EMCLib stays at 1.0.0 for now; new API is added to 1.0.0 until emiliomanco says to change the number.
+Registrations and settings sources are safe to make from Forge's parallel mod constructors.
 
 EMCLib is installed on its own; mods that use it list it as a required dependency (`depends` in `fabric.mod.json`,
 `mandatory=true` in `mods.toml`) and do not bundle it.
@@ -78,7 +82,8 @@ settings.canEdit();
 settings.push(before, MyConfig.get().serverJson());
 ```
 
-The `Source` / `Target` interfaces still work for anything the lambdas do not cover (`editsThroughServer`).
+`ClientSettings.register(MOD_ID, receive, reset, true)` for settings kept in world data (`editsThroughServer`). The
+`Source` / `Target` interfaces still work for anything the lambdas do not cover.
 
 Sent on join, again when a player is opped or deopped; only operators or the singleplayer owner may change them.
 Settings kept in world data (game rules, saved data) read the server passed to `json`, and their client
@@ -110,10 +115,78 @@ Forge 1.20.1 `RegisterGuiOverlaysEvent` and Fabric 1.20.1 a mixin in `Gui.render
 `Ragdolls.isRagdoll`, `limbs`, `isDowned`, `start`, `stop`, `push`: plain game types, so a mod can use the ragdolls when
 they are installed without depending on the ragdoll mod. Without it nothing is a ragdoll. `isRagdoll` and `limbs` also
 take any `Entity` (false / null when it is not living). `isDowned` is a default method of `Ragdolls.Bridge`, so bridges
-written for 1.0.0 still load and answer false until the ragdoll mod implements it.
+written before it still load and answer false until the ragdoll mod implements it.
 
-## Events (`event`)
+## Events (`event`, `client.event`)
 
-`Event<T>`: listeners plus a combiner deciding how answers add up. Meant for the addon hooks of EMC's Ragdolls
-(`RagdollEvents.PASS_THROUGH`, `RagdollClientEvents.MAY_GRAB`, `RagdollClientEvents.BEFORE_PHYSICS`); those are planned
-in the ragdoll mod and not there yet as of its 1.0.4.
+`Event<T>`: listeners plus a combiner deciding how answers add up. EMCLib connects these to Fabric API or Forge, so
+a mod's initializer can be the same file on every loader. Register from the initializer (Forge: the mod constructor).
+
+```java
+// Server (only the logical server fires these)
+ServerEvents.STARTING / STARTED / STOPPING / STOPPED   // (MinecraftServer)
+ServerEvents.END_TICK                                  // (MinecraftServer), end of every tick
+ServerEvents.LEVEL_END_TICK / LEVEL_UNLOAD / LEVEL_SAVE // (ServerLevel)
+ServerEvents.ENTITY_LOAD                               // (Entity, ServerLevel)
+ServerEvents.REGISTER_COMMANDS                         // (CommandDispatcher<CommandSourceStack>)
+PlayerEvents.JOIN / LEAVE                              // (ServerPlayer)
+PlayerEvents.CHANGE_LEVEL                              // (ServerPlayer, ServerLevel from, ServerLevel to)
+PlayerEvents.START_TRACKING                            // (Entity entity, ServerPlayer player)
+LivingEvents.ALLOW_DAMAGE / ALLOW_DEATH                // (LivingEntity, DamageSource) -> boolean, any false cancels
+LivingEvents.AFTER_DAMAGE                              // (LivingEntity, DamageSource, float taken), not when blocked
+LivingEvents.AFTER_DEATH                               // (LivingEntity, DamageSource)
+
+// Right clicks, both sides like the loaders' own events: the first result that is not PASS cancels vanilla
+InteractEvents.USE_BLOCK   // (Player, Level, InteractionHand, BlockHitResult) -> InteractionResult
+InteractEvents.USE_ENTITY  // (Player, Level, InteractionHand, Entity) -> InteractionResult
+InteractEvents.USE_ITEM    // (Player, Level, InteractionHand) -> InteractionResult
+
+// Client
+ClientEvents.END_TICK      // (Minecraft)
+ClientEvents.JOIN          // (Minecraft), on the game thread
+ClientEvents.DISCONNECT    // (), on the game thread
+ClientEvents.ALLOW_SCROLL  // (double dx, double dy) -> boolean, in game with no screen; any false keeps the hotbar slot
+ClientEvents.ATTACK        // (Minecraft, LocalPlayer) -> boolean, true = used: no hit, no swing
+```
+
+Example: `ServerEvents.END_TICK.register(server -> MyMod.tick(server));`
+
+Where the loader has nothing: Fabric 1.20.1 fires `AFTER_DAMAGE` (from the health lost in `LivingEntity.hurt`),
+`LEVEL_SAVE` (`ServerLevel.save`) and `ALLOW_SCROLL` (`MouseHandler.onScroll`) from EMCLib mixins; Forge 1.20.1 only
+passes the vertical wheel to `ALLOW_SCROLL` (dx is 0).
+
+The addon hooks of EMC's Ragdolls use the same `Event<T>` and live in the ragdoll mod:
+`com.emilio.ragdoll.api.RagdollEvents.PASS_THROUGH` `(RagdollData data, int otherEntityId) -> boolean` (any true),
+`com.emilio.ragdoll.client.api.RagdollClientEvents.MAY_GRAB` `(Player player, Entity body) -> boolean` (all true),
+`RagdollClientEvents.BEFORE_PHYSICS` `(ClientRagdoll ragdoll)`, plus public `ClientRagdoll.rootBody()` and
+`ignoreHulls()`. They are in the ragdoll mod's main and come with its next jar.
+
+## Registering (`registry`, `client.registry`)
+
+```java
+// Initializer (Forge: constructor). Fabric registers right away, Forge on RegisterEvent.
+Reg.item(id, item);
+Reg.entity(id, type);
+Reg.entity(id, type, MyMob::createAttributes);   // with default attributes
+Reg.menu(id, menuType);
+Reg.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, value); // any other registry
+Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.LEAD, item);         // after LEAD, in order
+Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.MILK_BUCKET, MyItems::stacks); // stacks asked when the tab is built
+
+// Client initializer
+ClientReg.entityRenderer(type, MyRenderer::new);
+ClientReg.noopRenderer(type);
+ClientReg.menuScreen(menuType, MyScreen::new);
+```
+
+## The EMC screen (`client.screen`)
+
+EMCLib puts one "EMC" button in Options (left of the Accessibility row) when any mod has a row, and it opens a list:
+
+```java
+ConfigScreens.register(MOD_ID, parent -> new MyOptionsScreen(parent)); // a row with the mod's name, and Forge's mods list
+ClientRows.add(MOD_ID, label, parent -> new MyScreen(parent));         // a row with any label
+```
+
+`ServerSettingsRows` rows are listed there too, under "Server settings", so they show up even without the ragdoll mod.
+Fabric's Mod Menu is not hooked.

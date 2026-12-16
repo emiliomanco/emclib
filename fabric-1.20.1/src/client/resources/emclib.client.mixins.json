@@ -3,7 +3,8 @@
 	"package": "com.emilio.emclib.client.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"client": [
-		"GuiMixin"
+		"GuiMixin",
+		"MouseHandlerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
