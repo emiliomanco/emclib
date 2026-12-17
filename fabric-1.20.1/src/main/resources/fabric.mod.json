@@ -4,6 +4,7 @@
 	"version": "${version}",
 	"name": "EMCLib",
 	"description": "Shared code for emiliomanco's mods.",
+	"icon": "assets/emclib/icon.png",
 	"authors": [
 		"emiliomanco"
 	],

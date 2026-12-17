@@ -6,6 +6,7 @@ license="All Rights Reserved"
 modId="emclib"
 version="${version}"
 displayName="EMCLib"
+logoFile="assets/emclib/icon.png"
 authors="emiliomanco"
 description='''Shared code for emiliomanco's mods.'''
 
