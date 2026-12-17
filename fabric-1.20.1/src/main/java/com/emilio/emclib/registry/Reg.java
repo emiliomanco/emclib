@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -25,8 +26,9 @@ import java.util.function.Supplier;
  * Fabric registers right away; Forge keeps the entries and registers them when it fires RegisterEvent.
  * <p>
  * Forge refuses new items, entity types and the like outside its register event, so on Forge pass a factory
- * ({@code Reg.item(id, () -> new MyItem(...))}) and keep the returned {@link RegEntry}; the instance overloads are
- * only safe for objects that can be built early (they are fine on Fabric).
+ * ({@code Reg.item(id, () -> new MyItem(...))}) and keep the returned {@link RegEntry}. Items and menus only take
+ * factories; {@link #register} and {@link #entity(ResourceLocation, EntityType)} with an instance are only safe for objects that
+ * can be built early (they are fine on Fabric).
  */
 public final class Reg {
 	private Reg() {
@@ -38,13 +40,12 @@ public final class Reg {
 		return value;
 	}
 
-	/** Any registry, built from a factory (Forge: inside RegisterEvent). */
-	public static <V, T extends V> RegEntry<T> register(Registry<V> registry, ResourceLocation id, Supplier<T> factory) {
+	/**
+	 * Any registry, built from a factory (Forge: inside RegisterEvent). A separate name from {@link #register} so a
+	 * lambda never matches both.
+	 */
+	public static <V, T extends V> RegEntry<T> entry(Registry<V> registry, ResourceLocation id, Supplier<T> factory) {
 		return lazy(registry, id, new RegEntry<>(factory));
-	}
-
-	public static <T extends Item> T item(ResourceLocation id, T item) {
-		return register(BuiltInRegistries.ITEM, id, item);
 	}
 
 	/** An item built from a factory; the entry is also an ItemLike once registered. */
@@ -73,11 +74,8 @@ public final class Reg {
 		return entry;
 	}
 
-	public static <T extends MenuType<?>> T menu(ResourceLocation id, T type) {
-		return register(BuiltInRegistries.MENU, id, type);
-	}
-
-	public static <T extends MenuType<?>> RegEntry<T> menu(ResourceLocation id, Supplier<T> factory) {
+	/** A menu type built from a factory: {@code Reg.menu(id, () -> new MenuType<>(MyMenu::new, ...))}. */
+	public static <M extends AbstractContainerMenu> RegEntry<MenuType<M>> menu(ResourceLocation id, Supplier<MenuType<M>> factory) {
 		return lazy(BuiltInRegistries.MENU, id, new RegEntry<>(factory));
 	}
 

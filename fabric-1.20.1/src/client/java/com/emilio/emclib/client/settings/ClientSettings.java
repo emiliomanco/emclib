@@ -91,6 +91,7 @@ public final class ClientSettings {
 					// Anyone else on this game's own server (LAN) gets the new settings too.
 					MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 					if (server != null) {
+						file.hostChanged(server);
 						ServerSettings.changed(server, file.modId());
 					}
 					return;

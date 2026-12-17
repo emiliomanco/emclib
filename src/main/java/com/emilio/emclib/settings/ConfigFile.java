@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -49,6 +50,9 @@ public final class ConfigFile<T> {
 	/** Fields that are this player's own choice: never sent to or taken from a server. */
 	private Set<String> clientFields = Set.of();
 	private boolean synced;
+	private final List<BiConsumer<T, T>> changeListeners = new CopyOnWriteArrayList<>();
+	/** The server's settings as last applied ({@link #serverJson}), to tell real changes and give the old copy. */
+	private volatile @Nullable String appliedJson;
 
 	private @Nullable T local;
 	private volatile @Nullable T remote;
@@ -79,6 +83,16 @@ public final class ConfigFile<T> {
 	 */
 	public ConfigFile<T> clientFields(String... names) {
 		this.clientFields = Set.of(names);
+		return this;
+	}
+
+	/**
+	 * Server: called on the server thread with the old and the new settings after they really changed while it runs:
+	 * an operator's edit, the host's own settings screen in singleplayer/LAN, or the world file edited by hand. Not
+	 * called for loading at start, nor when only client fields changed.
+	 */
+	public ConfigFile<T> onChanged(BiConsumer<T, T> listener) {
+		this.changeListeners.add(listener);
 		return this;
 	}
 
@@ -212,6 +226,7 @@ public final class ConfigFile<T> {
 		}
 		this.local = parsed;
 		this.save();
+		this.changed(parsed);
 		return true;
 	}
 
@@ -219,6 +234,7 @@ public final class ConfigFile<T> {
 	public void load() {
 		Path path = this.path();
 		this.local = this.read(path);
+		this.appliedJson = this.serverJson(this.local);
 		this.save();
 	}
 
@@ -260,6 +276,27 @@ public final class ConfigFile<T> {
 		}
 	}
 
+	/** Fires the change listeners when the server's part of the settings differs from what was last applied. */
+	private void changed(T after) {
+		String now = this.serverJson(after);
+		String was = this.appliedJson;
+		this.appliedJson = now;
+		if (was == null || was.equals(now) || this.changeListeners.isEmpty()) {
+			return;
+		}
+		T before = this.parse(was);
+		if (before == null) {
+			return;
+		}
+		for (BiConsumer<T, T> listener : this.changeListeners) {
+			try {
+				listener.accept(before, after);
+			} catch (Exception e) {
+				EmcLib.LOGGER.error("A settings listener of {} failed", this.modId, e);
+			}
+		}
+	}
+
 	private Path path() {
 		return this.worldFile != null ? this.worldFile : Loader.configDir().resolve(this.modId + ".json");
 	}
@@ -296,6 +333,7 @@ public final class ConfigFile<T> {
 		} else {
 			this.save();
 		}
+		this.appliedJson = this.serverJson(this.local());
 	}
 
 	private void leaveWorldFile() {
@@ -317,6 +355,7 @@ public final class ConfigFile<T> {
 		}
 		this.local = this.read(this.worldFile);
 		this.stamp();
+		this.changed(this.local);
 		return true;
 	}
 
@@ -346,6 +385,11 @@ public final class ConfigFile<T> {
 				ServerSettings.changed(server, file.modId);
 			}
 		}
+	}
+
+	/** The host changed this game's own settings in singleplayer/LAN: tells the listeners on the server thread. */
+	public void hostChanged(MinecraftServer server) {
+		server.execute(() -> this.changed(this.local()));
 	}
 
 	/** Set once by EMCLib's client side; files made before it are handed over then. */

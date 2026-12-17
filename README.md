@@ -51,9 +51,12 @@ Tags.isGlass(state);         // glass blocks and panes, with the loader's common
 public static final ConfigFile<MyConfig> CONFIG = ConfigFile.of(MOD_ID, MyConfig.class, MyConfig::new)
 		.sanitize(MyConfig::sanitize)  // after every read or receive, before every save
 		.worldFile("myConfig.json")    // optional: a dedicated server keeps it in the world folder
-		.serverSettings();             // optional: registers ServerSettings + ClientSettings for it
+		.serverSettings()              // optional: registers ServerSettings + ClientSettings for it
 		// optional: per-player fields, never sent to / taken from a server nor kept in the world file
-		.clientFields("cameraMode", "particles");
+		.clientFields("cameraMode", "particles")
+		// optional, server thread: the settings really changed while it runs (an operator's edit, the host's screen
+		// in singleplayer/LAN, the world file edited by hand). Not on load, not for client fields only.
+		.onChanged((before, after) -> { if (!before.dragons && after.dragons) announce(); });
 
 CONFIG.get();      // the server's copy while on someone else's server, otherwise this game's own
 CONFIG.save();
@@ -172,15 +175,16 @@ The addon hooks of EMC's Ragdolls use the same `Event<T>` and live in the ragdol
 // Forge refuses new items / entity types before RegisterEvent: give it a factory and keep the entry.
 public static final ItemEntry<MyItem> MY_ITEM = Reg.item(id, () -> new MyItem(props));       // ItemLike once registered
 public static final RegEntry<EntityType<MyMob>> MY_MOB = Reg.entity(id, () -> MyMob.TYPE_BUILDER.build(key), MyMob::createAttributes);
-Reg.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, () -> type);  // any registry, from a factory
+public static final RegEntry<MenuType<MyMenu>> MY_MENU = Reg.menu(id, () -> new MenuType<>(MyMenu::new, FeatureFlags.VANILLA_SET));
+Reg.entry(BuiltInRegistries.DATA_COMPONENT_TYPE, id, () -> type);     // any registry, from a factory
+// Lambdas need no type arguments: items and menus only take factories, and the factory for any registry is
+// Reg.entry (not Reg.register), so no call matches two overloads.
 MY_ITEM.get();                                                         // after registration (always, once in game)
 Reg.gameRule("myRule", GameRules.Category.UPDATES, false);             // 1.20.1 only; 26.3 uses BuiltInRegistries.GAME_RULE
 
 // Ready-made instances still work where the loader allows them (Fabric, or objects Forge lets you build early):
-Reg.item(id, item);
 Reg.entity(id, type);
 Reg.entity(id, type, MyMob::createAttributes);   // with default attributes
-Reg.menu(id, menuType);
 Reg.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, value); // any other registry
 Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.LEAD, item);         // after LEAD, in order
 Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.MILK_BUCKET, MyItems::stacks); // stacks asked when the tab is built
