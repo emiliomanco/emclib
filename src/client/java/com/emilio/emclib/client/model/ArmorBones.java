@@ -58,6 +58,10 @@ final class ArmorBones {
 			pose.pos[i * 3] = part.x + dx;
 			pose.pos[i * 3 + 1] = dy - part.y;
 			pose.pos[i * 3 + 2] = part.z;
+			// 26.3 bakes baby and husk sizes into the parts' scale; 1.20.1 leaves it at 1 here.
+			pose.scale[i * 3] = part.xScale;
+			pose.scale[i * 3 + 1] = part.yScale;
+			pose.scale[i * 3 + 2] = part.zScale;
 		}
 	}
 }

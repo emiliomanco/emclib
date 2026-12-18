@@ -9,6 +9,8 @@ public final class Pose {
 	float[] rot = new float[0];
 	/** Model pixels, per bone x, y, z; X is drawn mirrored, like an animation's position. */
 	float[] pos = new float[0];
+	/** Per bone x, y, z, around the bone's pivot after its rotation. Starts at 1. */
+	float[] scale = new float[0];
 	/** ARGB that multiplies the texture. */
 	int[] color = new int[0];
 	/** A hidden bone hides its children too. */
@@ -21,6 +23,7 @@ public final class Pose {
 		if (this.color.length < n) {
 			this.rot = new float[n * 3];
 			this.pos = new float[n * 3];
+			this.scale = new float[n * 3];
 			this.color = new int[n];
 			this.hidden = new boolean[n];
 		}
@@ -32,6 +35,9 @@ public final class Pose {
 			this.pos[i * 3] = 0;
 			this.pos[i * 3 + 1] = 0;
 			this.pos[i * 3 + 2] = 0;
+			this.scale[i * 3] = 1;
+			this.scale[i * 3 + 1] = 1;
+			this.scale[i * 3 + 2] = 1;
 			this.color[i] = -1;
 			this.hidden[i] = false;
 		}

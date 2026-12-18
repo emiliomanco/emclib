@@ -48,6 +48,12 @@ final class GeoRender {
 		if (rx != 0) {
 			poseStack.mulPose(Axis.XP.rotation(rx));
 		}
+		float sx = pose.scale[i * 3];
+		float sy = pose.scale[i * 3 + 1];
+		float sz = pose.scale[i * 3 + 2];
+		if (sx != 1 || sy != 1 || sz != 1) {
+			poseStack.scale(sx, sy, sz);
+		}
 		poseStack.translate(-bone.pivotX / 16f, -bone.pivotY / 16f, -bone.pivotZ / 16f);
 		if (bone.quadCount > 0) {
 			quads(bone, poseStack.last().pose(), poseStack.last().normal(), buffer, light, overlay, multiply(tint, pose.color[i]));

@@ -1,0 +1,6 @@
+Forge 1.20.1 (ModDevGradle legacyforge) solo remapea un jar en desarrollo si
+viene de un repo maven con .pom. Con flatDir o files() crashea con
+NoSuchMethodError. Copiar esta carpeta a libs/maven del mod y usar:
+
+repositories { maven { url = file('libs/maven') } }
+dependencies { modImplementation 'com.emilio:emclib-forge-1.20.1:1.0.0' }

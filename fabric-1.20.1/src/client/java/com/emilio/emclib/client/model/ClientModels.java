@@ -228,6 +228,16 @@ public final class ClientModels {
 	public static void drawArmor(ModelDef<ItemStack> def, ItemStack stack, HumanoidModel<?> wearer, EquipmentSlot slot, PoseStack poseStack,
 			MultiBufferSource buffers, int light) {
 		poseStack.pushPose();
+		if (wearer.young) {
+			// Same as HumanoidModel's baby drawing (AgeableListModel): head 0.75 and 16 px down, the rest half size and 24 px down.
+			if (slot == EquipmentSlot.HEAD) {
+				poseStack.scale(0.75f, 0.75f, 0.75f);
+				poseStack.translate(0, 1f, 0);
+			} else {
+				poseStack.scale(0.5f, 0.5f, 0.5f);
+				poseStack.translate(0, 1.5f, 0);
+			}
+		}
 		poseStack.translate(0, 1.5f, 0);
 		poseStack.scale(-1, -1, 1);
 		fill(def, stack, null, Minecraft.getInstance().getFrameTime(), SCRATCH);
