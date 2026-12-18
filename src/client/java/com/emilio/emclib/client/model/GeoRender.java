@@ -55,6 +55,12 @@ final class GeoRender {
 		if (rx != 0) {
 			poseStack.rotate(Axis.XP, rx);
 		}
+		float tx = pose.shift[i * 3];
+		float ty = pose.shift[i * 3 + 1];
+		float tz = pose.shift[i * 3 + 2];
+		if (tx != 0 || ty != 0 || tz != 0) {
+			poseStack.translate(-tx / 16f, ty / 16f, tz / 16f);
+		}
 		float sx = pose.scale[i * 3];
 		float sy = pose.scale[i * 3 + 1];
 		float sz = pose.scale[i * 3 + 2];
