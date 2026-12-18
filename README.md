@@ -180,7 +180,16 @@ Reg.entry(BuiltInRegistries.DATA_COMPONENT_TYPE, id, () -> type);     // any reg
 // Lambdas need no type arguments: items and menus only take factories, and the factory for any registry is
 // Reg.entry (not Reg.register), so no call matches two overloads.
 MY_ITEM.get();                                                         // after registration (always, once in game)
-Reg.gameRule("myRule", GameRules.Category.UPDATES, false);             // 1.20.1 only; 26.3 uses BuiltInRegistries.GAME_RULE
+// A block and its BlockItem in one go (26.3: the setId of both and the item's useBlockDescriptionPrefix are put for you).
+public static final BlockEntry<MyBlock> MY_BLOCK = Reg.block(id, MyBlock::new, () -> BlockBehaviour.Properties.of().strength(3f));
+Reg.block(id, MyBlock::new, blockProps, () -> new Item.Properties().stacksTo(16)); // with the item's own properties
+MY_BLOCK.get();          // the block
+MY_BLOCK.item();         // its ItemEntry<BlockItem>; MY_BLOCK itself is the ItemLike, so it goes into creativeAfter
+// Game rules. 26.3:
+GameRule<Boolean> RULE = Reg.gameRule(Identifier.withDefaultNamespace("my_rule"), GameRuleCategory.UPDATES, false);
+GameRule<Integer> COUNT = Reg.gameRule(id, GameRuleCategory.MISC, 8);          // 0 up; or (id, category, 8, min, max)
+// 1.20.1:
+Reg.gameRule("myRule", GameRules.Category.UPDATES, false);             // also an int version
 
 // Ready-made instances still work where the loader allows them (Fabric, or objects Forge lets you build early):
 Reg.entity(id, type);

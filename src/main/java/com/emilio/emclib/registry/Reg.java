@@ -16,8 +16,21 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.gamerules.GameRuleType;
+import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
+import net.minecraft.world.flag.FeatureFlagSet;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.serialization.Codec;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -50,6 +63,22 @@ public final class Reg {
 	/** An item built from a factory; the entry is also an ItemLike once registered. */
 	public static <T extends Item> ItemEntry<T> item(Identifier id, Supplier<T> factory) {
 		return lazy(BuiltInRegistries.ITEM, id, new ItemEntry<>(factory));
+	}
+
+	/**
+	 * A block and its BlockItem under the same id: {@code Reg.block(id, MyBlock::new, () -> BlockBehaviour.Properties.of()...)}.
+	 * The item is {@code entry.item()}; the entry itself also works as the ItemLike. The ids ({@code setId}) and the block description prefix are put on the properties here.
+	 */
+	public static <B extends Block> BlockEntry<B> block(Identifier id, Function<BlockBehaviour.Properties, B> factory, Supplier<BlockBehaviour.Properties> properties) {
+		return block(id, factory, properties, Item.Properties::new);
+	}
+
+	/** The same with the item's own properties (stack size, rarity...). */
+	public static <B extends Block> BlockEntry<B> block(Identifier id, Function<BlockBehaviour.Properties, B> factory, Supplier<BlockBehaviour.Properties> properties,
+			Supplier<Item.Properties> itemProperties) {
+		BlockEntry<B> entry = lazy(BuiltInRegistries.BLOCK, id, new BlockEntry<>(() -> factory.apply(properties.get().setId(ResourceKey.create(Registries.BLOCK, id)))));
+		entry.item(item(id, () -> new BlockItem(entry.get(), itemProperties.get().useBlockDescriptionPrefix().setId(ResourceKey.create(Registries.ITEM, id)))));
+		return entry;
 	}
 
 	public static <T extends Entity> EntityType<T> entity(Identifier id, EntityType<T> type) {
@@ -86,6 +115,23 @@ public final class Reg {
 	/** The same with stacks, asked for only when the tab is built. */
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {
 		RegPlatform.creativeAfter(tab, after, stacks);
+	}
+
+	/** A true/false game rule, e.g. {@code Reg.gameRule(Identifier.withDefaultNamespace("do_x"), GameRuleCategory.UPDATES, true)}. */
+	public static GameRule<Boolean> gameRule(Identifier id, GameRuleCategory category, boolean defaultValue) {
+		return register(BuiltInRegistries.GAME_RULE, id, new GameRule<>(category, GameRuleType.BOOL, BoolArgumentType.bool(),
+			GameRuleTypeVisitor::visitBoolean, Codec.BOOL, b -> b ? 1 : 0, defaultValue, FeatureFlagSet.of()));
+	}
+
+	/** A whole-number game rule, from 0 up. */
+	public static GameRule<Integer> gameRule(Identifier id, GameRuleCategory category, int defaultValue) {
+		return gameRule(id, category, defaultValue, 0, Integer.MAX_VALUE);
+	}
+
+	/** A whole-number game rule between {@code min} and {@code max}. */
+	public static GameRule<Integer> gameRule(Identifier id, GameRuleCategory category, int defaultValue, int min, int max) {
+		return register(BuiltInRegistries.GAME_RULE, id, new GameRule<>(category, GameRuleType.INT, IntegerArgumentType.integer(min, max),
+			GameRuleTypeVisitor::visitInteger, Codec.intRange(min, max), i -> i, defaultValue, FeatureFlagSet.of()));
 	}
 
 	private static <V, T extends V, E extends RegEntry<T>> E lazy(Registry<V> registry, Identifier id, E entry) {
