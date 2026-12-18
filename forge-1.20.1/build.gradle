@@ -44,14 +44,19 @@ sourceSets.main {
 
 def mixinConfigs = tasks.register('mixinConfigs') {
     def out = layout.buildDirectory.dir('generated/mixins')
-    inputs.files('../fabric-1.20.1/src/main/resources/emclib.mixins.json')
+    inputs.files('../fabric-1.20.1/src/main/resources/emclib.mixins.json', '../fabric-1.20.1/src/client/resources/emclib.client.mixins.json')
     outputs.dir(out)
     doLast {
         inputs.files.each { source ->
             def json = new JsonSlurper().parse(source)
             json.minVersion = '0.8'
             json.refmap = 'emclib.refmap.json'
-            json.mixins = (json.mixins ?: []).findAll { !it.startsWith('fabric.') } + ['forge.ChunkMapAccessor', 'forge.TrackedEntityAccessor']
+            if (source.name == 'emclib.client.mixins.json') {
+                // GuiMixin and MouseHandlerMixin are Fabric only; the model mixins are shared.
+                json.client = (json.client ?: []).findAll { it.startsWith('model.') }
+            } else {
+                json.mixins = (json.mixins ?: []).findAll { !it.startsWith('fabric.') } + ['forge.ChunkMapAccessor', 'forge.TrackedEntityAccessor']
+            }
             def target = out.get().file(source.name).asFile
             target.parentFile.mkdirs()
             target.text = JsonOutput.prettyPrint(JsonOutput.toJson(json))
@@ -64,7 +69,7 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
-            args '-mixin.config=emclib.mixins.json'
+            args '-mixin.config=emclib.mixins.json', '-mixin.config=emclib.client.mixins.json'
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -79,6 +84,7 @@ minecraft {
 mixin {
     add sourceSets.main, "${mod_id}.refmap.json"
     config "${mod_id}.mixins.json"
+    config "${mod_id}.client.mixins.json"
 }
 
 dependencies {

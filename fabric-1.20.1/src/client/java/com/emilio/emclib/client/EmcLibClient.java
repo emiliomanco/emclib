@@ -18,6 +18,7 @@ public class EmcLibClient implements ClientModInitializer {
 		ClientNet.receive(SettingsPayloads.Settings.TYPE, ClientSettings::receive);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ClientSettings::reset));
 		ClientSettings.hookConfigFiles();
+		com.emilio.emclib.client.model.ClientModels.init();
 
 		// ALLOW_SCROLL has no Fabric API event on 1.20.1: client.mixin.MouseHandlerMixin fires it.
 		ClientTickEvents.END_CLIENT_TICK.register(client -> ClientEvents.END_TICK.invoker().tick(client));

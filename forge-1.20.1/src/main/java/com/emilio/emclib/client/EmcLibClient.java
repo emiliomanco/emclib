@@ -22,6 +22,7 @@ public final class EmcLibClient {
 		ClientNet.receive(SettingsPayloads.Settings.TYPE, ClientSettings::receive);
 		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> Minecraft.getInstance().execute(ClientSettings::reset));
 		ClientSettings.hookConfigFiles();
+		com.emilio.emclib.client.model.ClientModels.init();
 		ClientPlatform.init(modBus);
 
 		IEventBus bus = MinecraftForge.EVENT_BUS;

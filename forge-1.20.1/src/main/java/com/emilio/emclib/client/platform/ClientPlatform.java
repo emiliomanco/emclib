@@ -5,7 +5,14 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +44,8 @@ public final class ClientPlatform {
 	private static final List<HudLayer> HUD = new CopyOnWriteArrayList<>();
 	private static final List<Renderer<?>> RENDERERS = new CopyOnWriteArrayList<>();
 	private static final List<Runnable> MENU_SCREENS = new CopyOnWriteArrayList<>();
+	private static final List<BlockRenderer<?>> BLOCK_RENDERERS = new CopyOnWriteArrayList<>();
+	private static final List<ResourceManagerReloadListener> RELOAD = new CopyOnWriteArrayList<>();
 
 	private ClientPlatform() {
 	}
@@ -52,6 +61,15 @@ public final class ClientPlatform {
 
 	public static <T extends Entity> void entityRenderer(Supplier<? extends EntityType<? extends T>> type, EntityRendererProvider<T> provider) {
 		RENDERERS.add(new Renderer<>(type, provider));
+	}
+
+	public static <T extends BlockEntity> void blockEntityRenderer(Supplier<? extends BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider) {
+		BLOCK_RENDERERS.add(new BlockRenderer<>(type, provider));
+	}
+
+	/** Runs on the client after every resource (re)load, F3+T included. */
+	public static void reloadListener(ResourceLocation id, Consumer<ResourceManager> listener) {
+		RELOAD.add(listener::accept);
 	}
 
 	public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<? extends MenuType<? extends M>> type, MenuScreens.ScreenConstructor<M, S> screen) {
@@ -70,7 +88,11 @@ public final class ClientPlatform {
 			for (Renderer<?> renderer : RENDERERS) {
 				renderer.register(event);
 			}
+			for (BlockRenderer<?> renderer : BLOCK_RENDERERS) {
+				renderer.register(event);
+			}
 		});
+		modBus.addListener((RegisterClientReloadListenersEvent event) -> RELOAD.forEach(event::registerReloadListener));
 		modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> MENU_SCREENS.forEach(Runnable::run)));
 		modBus.addListener((RegisterKeyMappingsEvent event) -> KEYS.forEach(event::register));
 		modBus.addListener((RegisterGuiOverlaysEvent event) -> {
@@ -95,6 +117,13 @@ public final class ClientPlatform {
 	private record Renderer<T extends Entity>(Supplier<? extends EntityType<? extends T>> type, EntityRendererProvider<T> provider) {
 		void register(EntityRenderersEvent.RegisterRenderers event) {
 			event.registerEntityRenderer(this.type.get(), this.provider);
+		}
+	}
+
+	private record BlockRenderer<T extends BlockEntity>(Supplier<? extends BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider) {
+		@SuppressWarnings({"unchecked", "rawtypes"})
+		void register(EntityRenderersEvent.RegisterRenderers event) {
+			event.registerBlockEntityRenderer((BlockEntityType) this.type.get(), (BlockEntityRendererProvider) this.provider);
 		}
 	}
 
