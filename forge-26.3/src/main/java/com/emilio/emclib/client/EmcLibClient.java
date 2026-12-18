@@ -21,6 +21,7 @@ public final class EmcLibClient {
 		ClientNet.receive(SettingsPayloads.Settings.TYPE, ClientSettings::receive);
 		ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(event -> Minecraft.getInstance().execute(ClientSettings::reset));
 		ClientSettings.hookConfigFiles();
+		com.emilio.emclib.client.model.ClientModels.init();
 		ClientPlatform.init(context);
 
 		TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientEvents.END_TICK.invoker().tick(Minecraft.getInstance()));

@@ -41,14 +41,16 @@ sourceSets.main {
 
 def mixinConfigs = tasks.register('mixinConfigs') {
     def out = layout.buildDirectory.dir('generated/mixins')
-    inputs.files('../src/main/resources/emclib.mixins.json')
+    inputs.files('../src/main/resources/emclib.mixins.json', '../src/client/resources/emclib.client.mixins.json')
     outputs.dir(out)
     doLast {
         inputs.files.each { source ->
             def json = new JsonSlurper().parse(source)
             json.minVersion = '0.8'
             json.compatibilityLevel = 'JAVA_21'
-            json.mixins = (json.mixins ?: []) + ['forge.ChunkMapAccessor', 'forge.TrackedEntityAccessor']
+            if (source.name == 'emclib.mixins.json') {
+                json.mixins = (json.mixins ?: []) + ['forge.ChunkMapAccessor', 'forge.TrackedEntityAccessor']
+            }
             def target = out.get().file(source.name).asFile
             target.parentFile.mkdirs()
             target.text = JsonOutput.prettyPrint(JsonOutput.toJson(json))
@@ -60,7 +62,7 @@ minecraft {
     runs {
         configureEach {
             workingDir.convention layout.projectDirectory.dir('run')
-            args "--mixin.config=${mod_id}.mixins.json"
+            args "--mixin.config=${mod_id}.mixins.json", "--mixin.config=${mod_id}.client.mixins.json"
         }
         register('client')
         register('server') { args '--nogui' }
@@ -97,6 +99,6 @@ tasks.named('jar', Jar) {
         rename { "${it}_emclib" }
     }
     manifest {
-        attributes['MixinConfigs'] = "${mod_id}.mixins.json"
+        attributes['MixinConfigs'] = "${mod_id}.mixins.json,${mod_id}.client.mixins.json"
     }
 }

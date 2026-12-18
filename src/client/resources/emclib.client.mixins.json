@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"package": "com.emilio.emclib.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"model.HumanoidArmorLayerMixin",
+		"model.RenderStateDataMixin",
+		"model.SpecialModelRenderersAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

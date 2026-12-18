@@ -20,6 +20,7 @@ public class EmcLibClient implements ClientModInitializer {
 		ClientNet.receive(SettingsPayloads.Settings.TYPE, ClientSettings::receive);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ClientSettings::reset));
 		ClientSettings.hookConfigFiles();
+		com.emilio.emclib.client.model.ClientModels.init();
 		ClientPlatform.init();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> ClientEvents.END_TICK.invoker().tick(client));
