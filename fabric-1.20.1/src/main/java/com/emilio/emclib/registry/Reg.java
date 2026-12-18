@@ -17,8 +17,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.ItemLike;
 
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -51,6 +55,22 @@ public final class Reg {
 	/** An item built from a factory; the entry is also an ItemLike once registered. */
 	public static <T extends Item> ItemEntry<T> item(ResourceLocation id, Supplier<T> factory) {
 		return lazy(BuiltInRegistries.ITEM, id, new ItemEntry<>(factory));
+	}
+
+	/**
+	 * A block and its BlockItem under the same id: {@code Reg.block(id, MyBlock::new, () -> BlockBehaviour.Properties.of()...)}.
+	 * The item is {@code entry.item()}; the entry itself also works as the ItemLike.
+	 */
+	public static <B extends Block> BlockEntry<B> block(ResourceLocation id, Function<BlockBehaviour.Properties, B> factory, Supplier<BlockBehaviour.Properties> properties) {
+		return block(id, factory, properties, Item.Properties::new);
+	}
+
+	/** The same with the item's own properties (stack size, rarity...). */
+	public static <B extends Block> BlockEntry<B> block(ResourceLocation id, Function<BlockBehaviour.Properties, B> factory, Supplier<BlockBehaviour.Properties> properties,
+			Supplier<Item.Properties> itemProperties) {
+		BlockEntry<B> entry = lazy(BuiltInRegistries.BLOCK, id, new BlockEntry<>(() -> factory.apply(properties.get())));
+		entry.item(item(id, () -> new BlockItem(entry.get(), itemProperties.get())));
+		return entry;
 	}
 
 	public static <T extends Entity> EntityType<T> entity(ResourceLocation id, EntityType<T> type) {
@@ -89,7 +109,7 @@ public final class Reg {
 		RegPlatform.creativeAfter(tab, after, stacks);
 	}
 
-	/** 1.20.1 only (26.3 registers game rules through BuiltInRegistries.GAME_RULE). Call from the initializer. */
+	/** A game rule; 26.3 has the same with an Identifier and GameRuleCategory. Call from the initializer. */
 	public static GameRules.Key<GameRules.BooleanValue> gameRule(String name, GameRules.Category category, boolean defaultValue) {
 		return RegPlatform.booleanRule(name, category, defaultValue);
 	}
