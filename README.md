@@ -214,7 +214,7 @@ ConfigScreens.modsList(MOD_ID, parent -> new MyScreen(parent));        // only t
 ClientRows.add(MOD_ID, label, parent -> new MyScreen(parent));         // a row with any label
 ```
 
-`ServerSettingsRows` rows are listed there too, under "Server settings", so they show up even without the ragdoll mod.
+`ServerSettingsRows` rows are not listed there: they only appear inside EMC's Ragdolls' server settings, next to its own tabs.
 "Mods list" means Forge's Config button and, on Fabric, Mod Menu when it is installed (EMCLib's `modmenu` entrypoint;
 mods do not need Mod Menu as a dependency).
 

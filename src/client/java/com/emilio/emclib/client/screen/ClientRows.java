@@ -9,7 +9,7 @@ import java.util.function.Function;
 
 /**
  * Rows of the EMC screen, which EMCLib opens from one "EMC" button in Options. One per mod (a new add replaces it),
- * each opening the mod's own screen. Server settings rows ({@link ServerSettingsRows}) are listed there too.
+ * each opening the mod's own screen. Server settings rows ({@link ServerSettingsRows}) only appear in the ragdoll mod's server settings.
  */
 public final class ClientRows {
 	private static final List<Row> ROWS = new CopyOnWriteArrayList<>();
@@ -27,7 +27,7 @@ public final class ClientRows {
 	}
 
 	public static boolean any() {
-		return !ROWS.isEmpty() || !ServerSettingsRows.all().isEmpty();
+		return !ROWS.isEmpty();
 	}
 
 	public record Row(String modId, Component label, Function<Screen, Screen> screen) {
