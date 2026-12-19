@@ -3,14 +3,11 @@ package com.emilio.emclib.client;
 import com.emilio.emclib.client.event.ClientEvents;
 import com.emilio.emclib.client.net.ClientNet;
 import com.emilio.emclib.client.platform.ClientPlatform;
-import com.emilio.emclib.client.screen.EmcButton;
 import com.emilio.emclib.client.settings.ClientSettings;
 import com.emilio.emclib.settings.SettingsPayloads;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.client.player.ClientHotbarScrollEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 
@@ -28,6 +25,5 @@ public class EmcLibClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> ClientEvents.DISCONNECT.invoker().run()));
 		ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, dx, dy) -> ClientEvents.ALLOW_SCROLL.invoker().allow(dx, dy));
 		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> ClientEvents.ATTACK.invoker().attack(client, player));
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> EmcButton.addTo(screen, Screens.getWidgets(screen)::add));
 	}
 }

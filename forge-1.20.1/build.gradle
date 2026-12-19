@@ -52,8 +52,8 @@ def mixinConfigs = tasks.register('mixinConfigs') {
             json.minVersion = '0.8'
             json.refmap = 'emclib.refmap.json'
             if (source.name == 'emclib.client.mixins.json') {
-                // GuiMixin and MouseHandlerMixin are Fabric only; the model mixins are shared.
-                json.client = (json.client ?: []).findAll { it.startsWith('model.') }
+                // GuiMixin and MouseHandlerMixin are Fabric only; the model and screen mixins are shared.
+                json.client = (json.client ?: []).findAll { it.startsWith('model.') || it.startsWith('screen.') }
             } else {
                 json.mixins = (json.mixins ?: []).findAll { !it.startsWith('fabric.') } + ['forge.ChunkMapAccessor', 'forge.TrackedEntityAccessor']
             }

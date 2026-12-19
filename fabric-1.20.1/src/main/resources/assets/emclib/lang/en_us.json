@@ -1,4 +1,5 @@
 {
 	"emclib.screen.title": "EMC",
-	"emclib.screen.server": "Server settings"
+	"emclib.screen.server": "Server settings",
+	"emclib.options.button": "EMC..."
 }

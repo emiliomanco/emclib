@@ -2,14 +2,12 @@ package com.emilio.emclib.client;
 
 import com.emilio.emclib.client.event.ClientEvents;
 import com.emilio.emclib.client.net.ClientNet;
-import com.emilio.emclib.client.screen.EmcButton;
 import com.emilio.emclib.client.platform.ClientPlatform;
 import com.emilio.emclib.client.settings.ClientSettings;
 import com.emilio.emclib.settings.SettingsPayloads;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -37,6 +35,5 @@ public final class EmcLibClient {
 			}
 			return false;
 		});
-		ScreenEvent.Init.Post.BUS.addListener(event -> EmcButton.addTo(event.getScreen(), event::addListener));
 	}
 }

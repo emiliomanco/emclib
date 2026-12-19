@@ -206,7 +206,7 @@ ClientReg.menuScreen(menuType, MyScreen::new);      // also takes a Supplier
 
 ## The EMC screen (`client.screen`)
 
-EMCLib puts one "EMC" button in Options (left of the Accessibility row) when any mod has a row, and it opens a list:
+EMCLib puts one wide "EMC..." button in Options, right below Telemetry and Credits (like the old EMC's Ragdolls button), when any mod has a row, and it opens a list:
 
 ```java
 ConfigScreens.register(MOD_ID, parent -> new MyOptionsScreen(parent)); // a row with the mod's name + the mods list
