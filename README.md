@@ -7,7 +7,8 @@ Only the loader glue differs: `EmcLibMod`, `platform/NetPlatform`, `platform/Loa
 `platform/RegPlatform`, `client/platform/ClientNetPlatform`, `client/platform/ClientPlatform` (and on Fabric 1.20.1 the
 mixins `client/mixin/GuiMixin`, `client/mixin/MouseHandlerMixin`, `mixin/fabric/LivingEntityMixin`, `mixin/fabric/ServerLevelMixin`).
 
-Version: EMCLib stays at 1.0.0 for now; new API is added to 1.0.0 until emiliomanco says to change the number.
+Version: 1.1.0. The number only changes when emiliomanco says so; until then new API is added to the current one.
+Mods that use something marked "1.1.0" here must ask for EMCLib 1.1.0 or newer in `fabric.mod.json` / `mods.toml`.
 Registrations and settings sources are safe to make from Forge's parallel mod constructors.
 
 EMCLib is installed on its own; mods that use it list it as a required dependency (`depends` in `fabric.mod.json`,
@@ -100,6 +101,11 @@ target returns true from `editsThroughServer()` so singleplayer edits go through
 - `NumberBox`: caption plus typed number in one options row, red when the input is bad. Optional `max`, and
   `NumberBox.ofInt(font, width, label, value, min, max, editable, intSetter)` for whole numbers.
 - `ServerSettingsRows.add(modId, label, lastScreen -> new MyScreen(lastScreen))`: a row in EMC's Ragdolls' server settings screen.
+- `SettingsScreen` (1.1.0): base for a settings screen. Extend it, write `addRows()` and `reopen()`, and use `heading`,
+  `toggle`, `cycle`, `number`, `edit`, `row` (caption + any control), `pair` (two controls) and `when(condition, rows)`, which
+  darkens rows a setting switches off. Give it the mod's `ConfigFile` and it saves, or sends to the server, on closing;
+  return something from `resetter()` to get a "Reset Defaults" button. `SettingsScreen.canEdit(modId)` for server settings.
+- `SettingSlider` (1.1.0): a slider with free text on any scale; `SettingSlider.ofInt(width, value, min, max, step, ...)`.
 - 1.20.1 only: `ListScreen` and `RowList`, the scrolling option list.
 
 ## Keys and HUD (`client`, `client.hud`)
@@ -122,6 +128,14 @@ Forge 1.20.1 `RegisterGuiOverlaysEvent` and Fabric 1.20.1 a mixin in `Gui.render
 they are installed without depending on the ragdoll mod. Without it nothing is a ragdoll. `isRagdoll` and `limbs` also
 take any `Entity` (false / null when it is not living). `isDowned` is a default method of `Ragdolls.Bridge`, so bridges
 written before it still load and answer false until the ragdoll mod implements it.
+
+Since 1.1.0, `BloodEvents.LAND` `(Level, x, y, z, size, color, pool) -> boolean` is asked on the client before blood stains a
+block (true = taken, no stain), and `Ragdolls.bloodSeconds()` says how long stains stay (`Bridge.bloodSeconds()`, 90 by default).
+
+## Simple Soccer (`soccer`, 1.1.0)
+
+`Soccer.present()`, `isSliding(entity)`, `isGoalieJumping(entity)`, `gloves(entity)`: the same idea for Simple Soccer. It may call
+`Soccer.provide(...)` while loading; versions that do not are read by the names of `api.SoccerState` and `gloves.GlovesSlot`.
 
 ## Events (`event`, `client.event`)
 
@@ -154,7 +168,14 @@ ClientEvents.JOIN          // (Minecraft), on the game thread
 ClientEvents.DISCONNECT    // (), on the game thread
 ClientEvents.ALLOW_SCROLL  // (double dx, double dy) -> boolean, in game with no screen; any false keeps the hotbar slot
 ClientEvents.ATTACK        // (Minecraft, LocalPlayer) -> boolean, true = used: no hit, no swing
+
+// Drawing entities (1.1.0)
+RenderEvents.HUMANOID_POSE // 26.3: (HumanoidModel, HumanoidRenderState); 1.20.1: (HumanoidModel, LivingEntity, float ageInTicks)
+RenderEvents.EXTRACT       // 26.3 only: (Entity, EntityRenderState, float partialTick), the state already complete
 ```
+
+On 26.3 use `EXTRACT` with `ModelData.set(state, KEY, value)` instead of a mixin that adds fields to `EntityRenderState`, and
+read it in `HUMANOID_POSE` or while drawing with `ModelData.get(state, KEY)`.
 
 Example: `ServerEvents.END_TICK.register(server -> MyMod.tick(server));`
 
@@ -195,6 +216,7 @@ Reg.gameRule("myRule", GameRules.Category.UPDATES, false);             // also a
 Reg.entity(id, type);
 Reg.entity(id, type, MyMob::createAttributes);   // with default attributes
 Reg.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, value); // any other registry
+Reg.entry(BuiltInRegistries.CREATIVE_MODE_TAB, id, () -> Reg.creativeTab().title(...).icon(...).displayItems(...).build()); // own tab (1.1.0)
 Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.LEAD, item);         // after LEAD, in order
 Reg.creativeAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.MILK_BUCKET, MyItems::stacks); // stacks asked when the tab is built
 
@@ -220,7 +242,7 @@ mods do not need Mod Menu as a dependency).
 
 ## Updating the jars in a mod
 
-EMCLib stays at 1.0.0, so a new jar has the same file name as the old one and Gradle keeps the old one cached.
+While the version number stays the same, a new jar has the same file name as the old one and Gradle keeps the old one cached.
 After copying new jars into `libs/`, clear the caches once: delete the mod's `build/` and `.gradle/` folders in every
 build (root, `forge-26.3/`, `fabric-1.20.1/`, `forge-1.20.1/`) and run the next build with `--refresh-dependencies`.
 If Forge 1.20.1 still sees the old classes, also delete any folder named `emclib*` under `~/.gradle/caches/forge_gradle/`

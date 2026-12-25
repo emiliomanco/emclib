@@ -1,5 +1,6 @@
 package com.emilio.emclib.platform;
 
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -27,6 +28,10 @@ public final class RegPlatform {
 
 	public static void attributes(Supplier<? extends EntityType<? extends LivingEntity>> type, Supplier<AttributeSupplier.Builder> attributes) {
 		FabricDefaultAttributeRegistry.register(type.get(), attributes.get());
+	}
+
+	public static CreativeModeTab.Builder creativeTab() {
+		return FabricCreativeModeTab.builder();
 	}
 
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {

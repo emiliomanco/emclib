@@ -4,7 +4,9 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"screen.OptionsScreenMixin",
+		"model.EntityRendererMixin",
 		"model.HumanoidArmorLayerMixin",
+		"model.HumanoidModelMixin",
 		"model.ModelPartAccessor",
 		"model.RenderStateDataMixin",
 		"model.SpecialModelRenderersAccessor"

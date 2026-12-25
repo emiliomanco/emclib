@@ -45,6 +45,10 @@ public final class RegPlatform {
 		return GameRules.register(name, category, GameRules.IntegerValue.create(value));
 	}
 
+	public static CreativeModeTab.Builder creativeTab() {
+		return CreativeModeTab.builder();
+	}
+
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {
 		CREATIVE.add(new Creative(tab, after, stacks));
 	}

@@ -1,5 +1,7 @@
 {
 	"emclib.screen.title": "EMC",
 	"emclib.screen.server": "Server settings",
-	"emclib.options.button": "EMC..."
+	"emclib.options.button": "EMC...",
+	"emclib.settings.reset": "Reset Defaults",
+	"emclib.settings.edit": "Edit..."
 }

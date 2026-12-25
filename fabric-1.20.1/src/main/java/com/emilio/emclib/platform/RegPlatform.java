@@ -1,5 +1,6 @@
 package com.emilio.emclib.platform;
 
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
@@ -38,6 +39,10 @@ public final class RegPlatform {
 
 	public static GameRules.Key<GameRules.IntegerValue> intRule(String name, GameRules.Category category, int value) {
 		return GameRuleRegistry.register(name, category, GameRuleFactory.createIntRule(value));
+	}
+
+	public static CreativeModeTab.Builder creativeTab() {
+		return FabricItemGroup.builder();
 	}
 
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends Collection<ItemStack>> stacks) {

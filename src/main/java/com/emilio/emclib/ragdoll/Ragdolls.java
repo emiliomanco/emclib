@@ -88,6 +88,11 @@ public final class Ragdolls {
 		bridge.push(entity, point, velocity);
 	}
 
+	/** How long blood stains stay, in seconds; negative for as long as there is room. 90, the usual, when nobody says. */
+	public static int bloodSeconds() {
+		return bridge.bloodSeconds();
+	}
+
 	public interface Bridge {
 		boolean isRagdoll(LivingEntity entity);
 
@@ -102,6 +107,11 @@ public final class Ragdolls {
 		/** Added late in EMCLib 1.0.0; bridges written before it answer false. */
 		default boolean isDowned(LivingEntity entity) {
 			return false;
+		}
+
+		/** Added in EMCLib 1.1.0; bridges written before it answer 90. */
+		default int bloodSeconds() {
+			return 90;
 		}
 	}
 }

@@ -99,6 +99,14 @@ public final class Reg {
 		return lazy(BuiltInRegistries.MENU, id, new RegEntry<>(factory));
 	}
 
+	/**
+	 * A builder for a creative tab of the mod's own. Register it with
+	 * {@code Reg.entry(BuiltInRegistries.CREATIVE_MODE_TAB, id, () -> Reg.creativeTab().title(...).icon(...).displayItems(...).build())}.
+	 */
+	public static CreativeModeTab.Builder creativeTab() {
+		return RegPlatform.creativeTab();
+	}
+
 	/** Puts the items in the creative tab right after {@code after}, in this order. Item entries work here too. */
 	public static void creativeAfter(ResourceKey<CreativeModeTab> tab, ItemLike after, ItemLike... items) {
 		creativeAfter(tab, after, () -> Arrays.stream(items).map(ItemStack::new).toList());
