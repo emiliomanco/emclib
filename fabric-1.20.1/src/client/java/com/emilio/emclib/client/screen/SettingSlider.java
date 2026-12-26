@@ -23,10 +23,13 @@ public final class SettingSlider extends AbstractSliderButton {
 		this.updateMessage();
 	}
 
-	/** Whole numbers from min to max (both included), {@code step} apart. */
+	/** Whole numbers from min to max (both included), {@code step} apart. A value off the steps shows as it is until the slider moves. */
 	public static SettingSlider ofInt(int width, int value, int min, int max, int step, boolean editable, IntFunction<Component> text, IntConsumer setter) {
-		return new SettingSlider(width, max <= min ? 0.0 : (value - min) / (double) (max - min), editable,
-				place -> text.apply(at(place, min, max, step)), place -> setter.accept(at(place, min, max, step)));
+		int[] now = {value};
+		return new SettingSlider(width, max <= min ? 0.0 : (value - min) / (double) (max - min), editable, place -> text.apply(now[0]), place -> {
+			now[0] = at(place, min, max, step);
+			setter.accept(now[0]);
+		});
 	}
 
 	private static int at(double place, int min, int max, int step) {

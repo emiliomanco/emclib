@@ -36,10 +36,10 @@ public final class ModelData {
 		data[key.id] = value;
 	}
 
-	/** Null when it was never set on this state. */
+	/** Null when it was never set on this state, or when {@code state} is not a render state: models are also posed with other objects. */
 	@SuppressWarnings("unchecked")
 	public static <T> T get(Object state, Key<T> key) {
-		Object[] data = ((Holder) state).emclib$data();
+		Object[] data = state instanceof Holder holder ? holder.emclib$data() : null;
 		return data == null || data.length <= key.id ? null : (T) data[key.id];
 	}
 

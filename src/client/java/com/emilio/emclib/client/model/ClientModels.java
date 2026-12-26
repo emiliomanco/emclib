@@ -2,6 +2,7 @@ package com.emilio.emclib.client.model;
 
 import com.emilio.emclib.EmcLib;
 import com.emilio.emclib.client.event.ClientEvents;
+import com.emilio.emclib.client.event.RenderEvents;
 import com.emilio.emclib.client.platform.ClientPlatform;
 import com.emilio.emclib.client.registry.ClientReg;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,6 +20,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -31,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -43,6 +46,7 @@ public final class ClientModels {
 	private static final List<ModelDef<?>> DEFS = new CopyOnWriteArrayList<>();
 	private static final List<ItemModel> ITEMS = new CopyOnWriteArrayList<>();
 	private static final List<ArmorModel> ARMORS = new CopyOnWriteArrayList<>();
+	private static final List<WornModel> WORN = new CopyOnWriteArrayList<>();
 	private static volatile Map<Item, ModelDef<ItemStack>> itemMap;
 	private static volatile Map<Item, ModelDef<ItemStack>[]> armorMap;
 	private static final Map<Object, AnimState> ANIMATIONS = new WeakHashMap<>();
@@ -61,6 +65,14 @@ public final class ClientModels {
 		ClientEvents.END_TICK.register(client -> {
 			if (!client.isPaused()) {
 				ticks++;
+			}
+		});
+		RenderEvents.EXTRACT.register((entity, state, partialTick) -> {
+			if (state instanceof HumanoidRenderState && entity instanceof LivingEntity living) {
+				for (WornModel worn : WORN) {
+					ItemStack stack = worn.stack.apply(living);
+					ModelData.set(state, worn.key, stack.isEmpty() ? null : stack.copy());
+				}
 			}
 		});
 		ClientPlatform.reloadListener(EmcLib.id("models"), ClientModels::reload);
@@ -99,6 +111,20 @@ public final class ClientModels {
 		add(def);
 		ARMORS.add(new ArmorModel(item, slot, def));
 		armorMap = null;
+	}
+
+	/**
+	 * Something worn outside the vanilla armor slots, on any humanoid that shows armor. {@code stack} is what the entity
+	 * wears (empty for nothing), drawn on the bones of {@code slot} along with the vanilla armor; {@code model} may
+	 * return null to draw nothing. Its models have to be registered: with {@code armor}, or with {@link #load}.
+	 */
+	public static void worn(Function<LivingEntity, ItemStack> stack, EquipmentSlot slot, Function<ItemStack, ModelDef<ItemStack>> model) {
+		WORN.add(new WornModel(stack, slot, model, ModelData.key()));
+	}
+
+	/** Loads a model that is only drawn by hand or through {@link #worn}. */
+	public static void load(ModelDef<?> def) {
+		add(def);
 	}
 
 	private static void add(ModelDef<?> def) {
@@ -255,6 +281,17 @@ public final class ClientModels {
 		return true;
 	}
 
+	/** From the armor layer mixin. */
+	public static void renderWorn(HumanoidModel<?> wearer, HumanoidRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int light) {
+		for (WornModel worn : WORN) {
+			ItemStack stack = ModelData.get(state, worn.key);
+			ModelDef<ItemStack> def = stack == null ? null : worn.model.apply(stack);
+			if (def != null) {
+				drawArmor(def, stack, wearer, worn.slot, poseStack, collector, light);
+			}
+		}
+	}
+
 	/** Queues the model, and the enchantment glint over it when {@code foil}. */
 	static void submit(Pose pose, RenderType renderType, boolean foil, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int tint) {
 		collector.submitCustomGeometry(poseStack, renderType, (base, buffer) -> GeoRender.render(pose, base, buffer, light, overlay, tint));
@@ -296,6 +333,10 @@ public final class ClientModels {
 	}
 
 	private record ItemModel(Supplier<? extends Item> item, ModelDef<ItemStack> def) {
+	}
+
+	private record WornModel(Function<LivingEntity, ItemStack> stack, EquipmentSlot slot, Function<ItemStack, ModelDef<ItemStack>> model,
+			ModelData.Key<ItemStack> key) {
 	}
 
 	private record ArmorModel(Supplier<? extends Item> item, EquipmentSlot slot, ModelDef<ItemStack> def) {

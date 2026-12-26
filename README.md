@@ -106,6 +106,7 @@ target returns true from `editsThroughServer()` so singleplayer edits go through
   darkens rows a setting switches off. Give it the mod's `ConfigFile` and it saves, or sends to the server, on closing;
   return something from `resetter()` to get a "Reset Defaults" button. `SettingsScreen.canEdit(modId)` for server settings.
 - `SettingSlider` (1.1.0): a slider with free text on any scale; `SettingSlider.ofInt(width, value, min, max, step, ...)`.
+  A stored value off the steps is shown as it is until the player moves the slider.
 - 1.20.1 only: `ListScreen` and `RowList`, the scrolling option list.
 
 ## Keys and HUD (`client`, `client.hud`)
@@ -172,10 +173,16 @@ ClientEvents.ATTACK        // (Minecraft, LocalPlayer) -> boolean, true = used: 
 // Drawing entities (1.1.0)
 RenderEvents.HUMANOID_POSE // 26.3: (HumanoidModel, HumanoidRenderState); 1.20.1: (HumanoidModel, LivingEntity, float ageInTicks)
 RenderEvents.EXTRACT       // 26.3 only: (Entity, EntityRenderState, float partialTick), the state already complete
+RenderEvents.DRAW          // 26.3: (EntityRenderState, PoseStack, SubmitNodeCollector); 1.20.1: (Entity, float partialTick, PoseStack, MultiBufferSource)
+RenderEvents.KEEP_VISIBLE  // 26.3: (Entity, Frustum, float partialTick) -> boolean; 1.20.1: (Entity, Frustum) -> boolean; true draws it off screen too
+RenderEvents.OFFSET        // 26.3: (EntityRenderState) -> Vec3; 1.20.1: (Entity, float partialTick) -> Vec3; moves the drawing, Vec3.ZERO for none
 ```
 
 On 26.3 use `EXTRACT` with `ModelData.set(state, KEY, value)` instead of a mixin that adds fields to `EntityRenderState`, and
 read it in `HUMANOID_POSE` or while drawing with `ModelData.get(state, KEY)`.
+
+`ClientModels.worn(entity -> stack, EquipmentSlot.CHEST, stack -> modelDef)` draws something worn in a slot of the mod's own on
+any humanoid, without a render layer. Its models must be registered with `ClientModels.armor` or `ClientModels.load`.
 
 Example: `ServerEvents.END_TICK.register(server -> MyMod.tick(server));`
 
