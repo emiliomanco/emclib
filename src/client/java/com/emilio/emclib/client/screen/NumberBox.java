@@ -98,7 +98,14 @@ public final class NumberBox extends AbstractWidget {
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		place();
-		graphics.text(this.font, this.getMessage(), this.getX() + 2, this.getY() + 6, this.active ? 0xFFFFFFFF : 0xFFA0A0A0, true);
+		int color = this.active ? 0xFFFFFFFF : 0xFFA0A0A0;
+		int left = this.getX() + 2, right = this.box.getX() - 4;
+		if (this.font.width(this.getMessage()) <= right - left) {
+			graphics.text(this.font, this.getMessage(), left, this.getY() + 6, color, true);
+		} else {
+			// Too long for the row: it scrolls like the text of a button instead of running under the box.
+			graphics.textRenderer().acceptScrolling(this.getMessage().copy().withColor(color), left, left, right, this.getY(), this.getY() + 20);
+		}
 		this.box.extractRenderState(graphics, mouseX, mouseY, a);
 		if (!this.unit.getString().isEmpty()) {
 			int x = this.box.getX() + 4 + this.font.width(this.box.getValue()) + 4;

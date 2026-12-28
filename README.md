@@ -98,7 +98,7 @@ target returns true from `editsThroughServer()` so singleplayer edits go through
 
 ## Screens (`client.screen`)
 
-- `NumberBox`: caption plus typed number in one options row, red when the input is bad. Optional `max`, and
+- `NumberBox`: caption plus typed number in one options row, red when the input is bad; a caption too long for it scrolls. Optional `max`, and
   `NumberBox.ofInt(font, width, label, value, min, max, editable, intSetter)` for whole numbers.
 - `ServerSettingsRows.add(modId, label, lastScreen -> new MyScreen(lastScreen))`: a row in EMC's Ragdolls' server settings screen.
 - `SettingsScreen` (1.1.0): base for a settings screen. Extend it, write `addRows()` and `reopen()`, and use `heading`,
