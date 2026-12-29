@@ -138,6 +138,12 @@ block (true = taken, no stain), and `Ragdolls.bloodSeconds()` says how long stai
 `Soccer.present()`, `isSliding(entity)`, `isGoalieJumping(entity)`, `gloves(entity)`: the same idea for Simple Soccer. It may call
 `Soccer.provide(...)` while loading; versions that do not are read by the names of `api.SoccerState` and `gloves.GlovesSlot`.
 
+## Liquified (`liquid`)
+
+`Liquids.at(level, box)` tells how the particle liquid of EMC's Liquified runs inside a box, on either side: `Current(flow,
+viscosity, density, share)`, or null without liquid or without Liquified. Liquified calls `Liquids.provide(...)` while loading;
+`Liquids.present()` is false until then.
+
 ## Events (`event`, `client.event`)
 
 `Event<T>`: listeners plus a combiner deciding how answers add up. EMCLib connects these to Fabric API or Forge, so
